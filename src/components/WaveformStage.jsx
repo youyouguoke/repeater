@@ -213,6 +213,16 @@ const WaveformStage = forwardRef(({ file, isPlaying, speed, loopCount, onTimeUpd
       } else {
         region.setOptions({ loop: false });
       }
+
+      // When switching to a finite loop count, start counting from the next
+      // region-out event based on what has already played. If the playhead
+      // is still at the very beginning, count the upcoming segment as loop 1.
+      if (loopCountRef.current !== Infinity) {
+        const currentTime = ws.getCurrentTime();
+        const atStart = currentTime <= region.start + 0.05;
+        currentLoopRef.current = atStart ? 0 : 1;
+        if (onLoopProgressRef.current) onLoopProgressRef.current(currentLoopRef.current);
+      }
     });
 
     ws.on('error', (err) => {
@@ -277,24 +287,23 @@ const WaveformStage = forwardRef(({ file, isPlaying, speed, loopCount, onTimeUpd
 
     regions.on('region-out', (region) => {
       if (activeRegion.current === region) {
+        const now = Date.now();
+        if (now < ignoreRegionOutUntilRef.current) return;
+        if (now - lastLoopTimeRef.current < 200) return;
+        lastLoopTimeRef.current = now;
+
         if (loopCountRef.current === Infinity) {
-          const now = Date.now();
-          if (now < ignoreRegionOutUntilRef.current) return;
-          if (now - lastLoopTimeRef.current < 200) return;
-          lastLoopTimeRef.current = now;
           region.play();
           return;
-        } else {
-          const now = Date.now();
-          if (now < ignoreRegionOutUntilRef.current) return;
-          if (now - lastLoopTimeRef.current < 200) return;
-          lastLoopTimeRef.current = now;
+        }
 
-          if (currentLoopRef.current + 1 < loopCountRef.current) {
-            currentLoopRef.current++;
-            if (onLoopProgressRef.current) onLoopProgressRef.current(currentLoopRef.current);
-            region.play();
-          }
+        if (currentLoopRef.current + 1 < loopCountRef.current) {
+          currentLoopRef.current++;
+          if (onLoopProgressRef.current) onLoopProgressRef.current(currentLoopRef.current);
+          region.play();
+        } else {
+          wavesurfer.current?.pause();
+          if (onFinishRef.current) onFinishRef.current();
         }
       }
     });
@@ -381,7 +390,6 @@ const WaveformStage = forwardRef(({ file, isPlaying, speed, loopCount, onTimeUpd
       const region = activeRegion.current;
       const currentTime = wavesurfer.current.getCurrentTime();
       const isAtEnd = region && (currentTime >= region.end - 0.1);
-      const isFinished = loopCountRef.current !== Infinity && currentLoopRef.current >= loopCountRef.current;
 
       if (userSeekedRef.current || regionChangedRef.current) {
         userSeekedRef.current = false;
@@ -399,7 +407,7 @@ const WaveformStage = forwardRef(({ file, isPlaying, speed, loopCount, onTimeUpd
         return;
       }
 
-      if (isFinished || isAtEnd) {
+      if (isAtEnd) {
         currentLoopRef.current = 0;
         if (onLoopProgressRef.current) onLoopProgressRef.current(0);
         ignoreRegionOutUntilRef.current = Date.now() + 500;
