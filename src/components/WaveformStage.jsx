@@ -286,25 +286,25 @@ const WaveformStage = forwardRef(({ file, isPlaying, speed, loopCount, onTimeUpd
     });
 
     regions.on('region-out', (region) => {
-      if (activeRegion.current === region) {
-        const now = Date.now();
-        if (now < ignoreRegionOutUntilRef.current) return;
-        if (now - lastLoopTimeRef.current < 200) return;
-        lastLoopTimeRef.current = now;
+      if (activeRegion.current !== region) return;
 
-        if (loopCountRef.current === Infinity) {
-          region.play();
-          return;
-        }
+      const now = Date.now();
+      if (now < ignoreRegionOutUntilRef.current) return;
+      if (now - lastLoopTimeRef.current < 200) return;
+      lastLoopTimeRef.current = now;
 
-        if (currentLoopRef.current + 1 < loopCountRef.current) {
-          currentLoopRef.current++;
-          if (onLoopProgressRef.current) onLoopProgressRef.current(currentLoopRef.current);
-          region.play();
-        } else {
-          wavesurfer.current?.pause();
-          if (onFinishRef.current) onFinishRef.current();
-        }
+      if (loopCountRef.current === Infinity) {
+        region.play();
+        return;
+      }
+
+      if (currentLoopRef.current + 1 < loopCountRef.current) {
+        currentLoopRef.current++;
+        if (onLoopProgressRef.current) onLoopProgressRef.current(currentLoopRef.current);
+        region.play();
+      } else {
+        wavesurfer.current?.pause();
+        if (onFinishRef.current) onFinishRef.current();
       }
     });
 
@@ -390,6 +390,7 @@ const WaveformStage = forwardRef(({ file, isPlaying, speed, loopCount, onTimeUpd
       const region = activeRegion.current;
       const currentTime = wavesurfer.current.getCurrentTime();
       const isAtEnd = region && (currentTime >= region.end - 0.1);
+      const isFinished = loopCountRef.current !== Infinity && currentLoopRef.current >= loopCountRef.current - 1 && isAtEnd;
 
       if (userSeekedRef.current || regionChangedRef.current) {
         userSeekedRef.current = false;
@@ -404,6 +405,12 @@ const WaveformStage = forwardRef(({ file, isPlaying, speed, loopCount, onTimeUpd
           wavesurfer.current.seekTo(0);
           wavesurfer.current.play();
         }
+        return;
+      }
+
+      if (isFinished) {
+        wavesurfer.current.pause();
+        if (onFinishRef.current) onFinishRef.current();
         return;
       }
 
