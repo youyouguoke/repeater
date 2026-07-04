@@ -383,7 +383,11 @@ function App() {
                 onTimeUpdate={handleTimeUpdate}
                 onRegionUpdate={handleRegionUpdate}
                 onLoopProgress={handleLoopProgress}
-                onReady={(dur) => setDuration(dur)}
+                onReady={(dur) => {
+                  setDuration(dur);
+                  setRegionStart(0);
+                  setRegionEnd(dur);
+                }}
                 onFinish={() => setIsPlaying(false)}
               />
 

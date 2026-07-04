@@ -849,13 +849,25 @@
           const currentTime = player.getCurrentTime();
           updateUI();
 
-          // Loop logic
-          if (loopStart < loopEnd && currentTime >= loopEnd - 0.1) {
+          // Loop logic. YouTube's player may report its state as ended when the
+          // playhead reaches the very end of the video, so we also check for that
+          // case and resume playback after seeking back to the loop start.
+          const playerState = player.getPlayerState();
+          const isAtEnd = currentTime >= loopEnd - 0.1;
+          const isMediaEnd = currentTime >= duration - 0.05;
+
+          if (loopStart < loopEnd && isAtEnd) {
             if (loopCount === Infinity) {
               player.seekTo(loopStart, true);
+              if (isMediaEnd && playerState === YT.PlayerState.ENDED) {
+                player.playVideo();
+              }
             } else if (currentLoop < loopCount - 1) {
               currentLoop++;
               player.seekTo(loopStart, true);
+              if (isMediaEnd && playerState === YT.PlayerState.ENDED) {
+                player.playVideo();
+              }
             } else {
               currentLoop = 0;
               pause();

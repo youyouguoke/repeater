@@ -65,22 +65,31 @@ const VideoPlayer = forwardRef(({
     setCurrentTime(time);
     onTimeUpdate?.(time);
 
-    // Loop logic
-    if (loopStart !== undefined && loopEnd !== undefined && loopStart < loopEnd) {
-      if (time >= loopEnd) {
-        if (loopCount === Infinity) {
-          videoRef.current.currentTime = loopStart;
-        } else if (loopCounterRef.current < loopCount - 1) {
-          loopCounterRef.current += 1;
-          videoRef.current.currentTime = loopStart;
-        } else {
-          loopCounterRef.current = 0;
-          videoRef.current.pause();
-          onEnded?.();
+    // Loop logic. For HTML5 video, when the loop range reaches the actual
+    // end of the media the 'ended' event fires instead of a clean loop. We
+    // handle both paths so looping works whether B is before the end or
+    // exactly at the end.
+    const isAtEnd = time >= loopEnd - 0.1;
+    const isMediaEnd = duration > 0 && time >= duration - 0.05;
+    if (loopStart < loopEnd && isAtEnd) {
+      if (loopCount === Infinity) {
+        videoRef.current.currentTime = loopStart;
+        if (isMediaEnd && videoRef.current.paused) {
+          videoRef.current.play().catch(() => {});
         }
+      } else if (loopCounterRef.current < loopCount - 1) {
+        loopCounterRef.current += 1;
+        videoRef.current.currentTime = loopStart;
+        if (isMediaEnd && videoRef.current.paused) {
+          videoRef.current.play().catch(() => {});
+        }
+      } else {
+        loopCounterRef.current = 0;
+        videoRef.current.pause();
+        onEnded?.();
       }
     }
-  }, [loopStart, loopEnd, loopCount, onTimeUpdate, onEnded]);
+  }, [loopStart, loopEnd, loopCount, duration, onTimeUpdate, onEnded]);
 
   const handleLoadedMetadata = useCallback(() => {
     if (videoRef.current) {
