@@ -70,6 +70,18 @@ html {
   [part*="region"] {
     touch-action: none !important;
   }
+  [part*="region-handle"] {
+    width: 44px !important;
+    height: 100% !important;
+    touch-action: none !important;
+  }
+  [part*="region-handle"]::after {
+    width: 6px !important;
+    height: 32px !important;
+  }
+  [part*="region-handle"]::before {
+    width: 3px !important;
+  }
 }
 
 /* --- WaveSurfer Region Customization --- */

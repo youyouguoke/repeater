@@ -124,12 +124,17 @@ const WaveformStage = forwardRef(({ file, isPlaying, speed, loopCount, onTimeUpd
         style.textContent = `
           .wrapper, .scroll { overflow: visible !important; }
           [part*="region"] { z-index: 10 !important; }
-          [part*="region-handle"] { width: 24px !important; background-color: transparent !important; z-index: 100 !important; cursor: ew-resize !important; pointer-events: auto !important; border: none !important; display: flex !important; align-items: center !important; justify-content: center !important; }
+          [part*="region-handle"] { width: 24px !important; background-color: transparent !important; z-index: 100 !important; cursor: ew-resize !important; pointer-events: auto !important; border: none !important; display: flex !important; align-items: center !important; justify-content: center !important; touch-action: none !important; }
           [part*="region-handle"]::after { content: ""; position: absolute; top: 50%; left: 50%; width: 4px; height: 24px; background-color: #004ac6; border-radius: 4px; transform: translate(-50%, -50%); box-shadow: 0 2px 4px rgba(0,0,0,0.3); transition: transform 0.1s ease, background-color 0.1s; pointer-events: none; }
           [part*="region-handle"]:hover::after { background-color: #2563eb; transform: translate(-50%, -50%) scale(1.1); box-shadow: 0 0 12px rgba(0, 74, 198, 0.4); }
           [part*="region-handle"]::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background-color: rgba(0, 74, 198, 0.3); transform: translateX(-50%); z-index: -1; pointer-events: none; }
           [part*="region-handle"]:first-child::after { content: "A"; font-family: 'JetBrains Mono', monospace; font-size: 9px; font-weight: 700; color: #fff; display: flex; align-items: center; justify-content: center; width: auto; height: auto; padding: 1.5px 6px; border-radius: 4px; background-color: #004ac6; position: absolute; top: -22px; left: 50%; transform: translateX(-50%); box-shadow: 0 1px 3px rgba(0,0,0,0.3); white-space: nowrap; pointer-events: none; }
           [part*="region-handle"]:last-child::after { content: "B"; font-family: 'JetBrains Mono', monospace; font-size: 9px; font-weight: 700; color: #fff; display: flex; align-items: center; justify-content: center; width: auto; height: auto; padding: 1.5px 6px; border-radius: 4px; background-color: #004ac6; position: absolute; top: -22px; left: 50%; transform: translateX(-50%); box-shadow: 0 1px 3px rgba(0,0,0,0.3); white-space: nowrap; pointer-events: none; }
+          @media (max-width: 768px) {
+            [part*="region-handle"] { width: 44px !important; height: 100% !important; }
+            [part*="region-handle"]::after { width: 6px !important; height: 32px !important; }
+            [part*="region-handle"]::before { width: 3px !important; }
+          }
         `;
         root.appendChild(style);
       }
