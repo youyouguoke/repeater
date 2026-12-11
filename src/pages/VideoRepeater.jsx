@@ -4,7 +4,8 @@ import { Video, Upload, CheckCircle, ArrowRight, Music, Play } from 'lucide-reac
 import VideoPlayer from '../components/VideoPlayer';
 import VideoTimeline from '../components/VideoTimeline';
 import VideoControlDeck from '../components/VideoControlDeck';
-import { trackEvent, trackPageview, EVENTS } from '../lib/analytics';
+import LandingSections from '../components/LandingSections';
+import { trackEvent, trackVisit, EVENTS, FUNNEL_EVENTS, FUNNEL_ACTIONS, FUNNEL_RESULTS } from '../lib/analytics';
 
 function VideoRepeater() {
   const navigate = useNavigate();
@@ -22,9 +23,12 @@ function VideoRepeater() {
   const videoRef = useRef(null);
   const fileInputRef = useRef(null);
   const dragCounter = useRef(0);
+  const toolUseTrackedRef = useRef(false);
+  const toolResultTrackedRef = useRef(false);
 
+  // 三步漏斗 · 第一步：来访（幂等，同一会话同一路径只记录一次，带来源信息）
   useEffect(() => {
-    trackPageview('/video');
+    trackVisit('/video');
   }, []);
 
   const handleFile = useCallback((selectedFile) => {
@@ -35,6 +39,11 @@ function VideoRepeater() {
       setRegionStart(0);
       setRegionEnd(0);
       trackEvent(EVENTS.FILE_UPLOAD, { type: selectedFile.type });
+      // 三步漏斗 · 第二步：用工具（首次加载文件时记录一次）
+      if (!toolUseTrackedRef.current) {
+        toolUseTrackedRef.current = true;
+        trackEvent(FUNNEL_EVENTS.TOOL_USE, { action: FUNNEL_ACTIONS.AUDIO_UPLOAD });
+      }
     }
   }, []);
 
@@ -88,6 +97,14 @@ function VideoRepeater() {
   const handleDurationChange = useCallback((dur) => {
     setDuration(dur);
     setRegionEnd(dur);
+  }, []);
+
+  // 三步漏斗 · 第三步：拿到结果（视频成功加载可播放，只记录一次）
+  const handlePlayerReady = useCallback(() => {
+    if (!toolResultTrackedRef.current) {
+      toolResultTrackedRef.current = true;
+      trackEvent(FUNNEL_EVENTS.TOOL_RESULT, { result: FUNNEL_RESULTS.PLAYBACK_SUCCESS });
+    }
   }, []);
 
   const handleSeek = useCallback((time) => {
@@ -330,7 +347,7 @@ function VideoRepeater() {
               onDurationChange={handleDurationChange}
               onSeek={handleSeek}
               onEnded={handleVideoEnded}
-              onReady={handleDurationChange}
+              onReady={() => { handleDurationChange(); handlePlayerReady(); }}
             />
 
             {/* Timeline */}
@@ -457,6 +474,9 @@ function VideoRepeater() {
             </button>
           </div>
         </section>
+
+        {/* Landing content sections: hero recap, 3-step loop, use cases, formats & privacy, FAQ, back-to-tool CTA */}
+        <LandingSections />
 
         {/* FAQ */}
         <section id="faq" className="max-w-3xl mx-auto mb-xl">
