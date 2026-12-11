@@ -81,6 +81,74 @@ export function trackPageview(path) {
   }
 }
 
+// 来访事件幂等守卫：同一会话同一路径只记录一次来访
+const VISIT_STORAGE_KEY = 'repeater_analytics_visits';
+const visitedPaths = new Set();
+
+function loadVisitedPaths() {
+  if (typeof window === 'undefined') return;
+  try {
+    const raw = window.sessionStorage.getItem(VISIT_STORAGE_KEY);
+    if (raw) JSON.parse(raw).forEach((p) => visitedPaths.add(p));
+  } catch {
+    // sessionStorage 不可用时退化为内存守卫
+  }
+}
+
+function persistVisitedPaths() {
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.setItem(VISIT_STORAGE_KEY, JSON.stringify([...visitedPaths]));
+  } catch {
+    // 忽略持久化失败
+  }
+}
+
+/**
+ * 读取来访来源信息：referrer 与 utm_* 参数
+ * @returns {Object} 来源属性
+ */
+export function getVisitSource() {
+  const source = {};
+  if (typeof window === 'undefined' || !window.location) return source;
+  try {
+    if (document.referrer) {
+      const refHost = new URL(document.referrer).hostname;
+      if (refHost !== window.location.hostname) source.referrer = document.referrer;
+    }
+  } catch {
+    // referrer 不可解析时忽略
+  }
+  try {
+    const params = new URLSearchParams(window.location.search);
+    ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'].forEach((key) => {
+      const value = params.get(key);
+      if (value) source[key] = value;
+    });
+  } catch {
+    // 忽略参数解析失败
+  }
+  return source;
+}
+
+/**
+ * 记录来访事件（三步漏斗第一步），带来源信息（referrer / utm）。
+ * 幂等：同一会话同一路径只上报一次。
+ * @param {string} path - 页面路径
+ */
+export function trackVisit(path) {
+  if (typeof window === 'undefined') return;
+  const visitPath = path || getCurrentPath();
+  if (!visitedPaths.size) loadVisitedPaths();
+  if (visitedPaths.has(visitPath)) return;
+  visitedPaths.add(visitPath);
+  persistVisitedPaths();
+  trackEvent(FUNNEL_EVENTS.PAGE_VIEW, { path: visitPath, ...getVisitSource() });
+  if (window.plausible) {
+    window.plausible('pageview');
+  }
+}
+
 // 三步漏斗事件常量（来访 / 用工具 / 拿到结果）
 export const FUNNEL_EVENTS = {
   PAGE_VIEW: 'page_view', // 页面访问，props: { path }
