@@ -3,6 +3,7 @@ import { Music, Languages, FileText, CheckCircle, ChevronDown, ChevronUp, Upload
 import WaveformStage from './components/WaveformStage';
 import ControlDeck from './components/ControlDeck';
 import { trackEvent, trackPageview, EVENTS } from './lib/analytics';
+import LanguageLearning from './pages/LanguageLearning';
 
 function App() {
   const [file, setFile] = useState(null);
@@ -202,6 +203,10 @@ function App() {
     }
   ];
 
+  if (typeof window !== 'undefined' && window.location.pathname.replace(/\/+$/, '') === '/language-learning') {
+    return <LanguageLearning />;
+  }
+
   return (
     <div className="min-h-screen bg-background text-on-background font-sans">
       {/* Navigation */}
@@ -221,6 +226,12 @@ function App() {
             >
               Audio Repeater
             </button>
+            <a 
+              href="/language-learning"
+              className="text-sm font-medium transition-colors text-on-surface-variant hover:text-on-surface"
+            >
+              Language Learning
+            </a>
             <a 
               href="/video"
               className="text-sm font-medium transition-colors text-on-surface-variant hover:text-on-surface"
@@ -259,6 +270,13 @@ function App() {
               >
                 Audio Repeater
               </button>
+              <a 
+                href="/language-learning"
+                onClick={() => setMobileMenuOpen(false)}
+                className="block px-3 py-2 rounded-lg text-sm font-medium transition-colors text-on-surface-variant hover:text-on-surface hover:bg-surface-container"
+              >
+                Language Learning
+              </a>
               <a 
                 href="/video"
                 onClick={() => setMobileMenuOpen(false)}
