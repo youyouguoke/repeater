@@ -4,6 +4,7 @@ import { Video, Upload, CheckCircle, ArrowRight, Music, Play } from 'lucide-reac
 import VideoPlayer from '../components/VideoPlayer';
 import VideoTimeline from '../components/VideoTimeline';
 import VideoControlDeck from '../components/VideoControlDeck';
+import LandingSections from '../components/LandingSections';
 import { trackEvent, trackVisit, EVENTS, FUNNEL_EVENTS, FUNNEL_ACTIONS, FUNNEL_RESULTS } from '../lib/analytics';
 
 function VideoRepeater() {
@@ -473,6 +474,9 @@ function VideoRepeater() {
             </button>
           </div>
         </section>
+
+        {/* Landing content sections: hero recap, 3-step loop, use cases, formats & privacy, FAQ, back-to-tool CTA */}
+        <LandingSections />
 
         {/* FAQ */}
         <section id="faq" className="max-w-3xl mx-auto mb-xl">
