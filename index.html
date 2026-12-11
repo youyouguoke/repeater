@@ -189,7 +189,17 @@
     </style>
   </head>
   <body class="bg-background text-on-background font-sans antialiased">
-    <div id="root"></div>
+    <div id="root">
+      <!-- 预 hydration 占位：在打包后的 JS 加载并渲染 React 之前，保证 body 有可见文字，不出现空白页 -->
+      <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;font-family:system-ui,-apple-system,sans-serif;">
+        <h1 style="font-size:24px;font-weight:600;margin:0;">Audio Repeater</h1>
+        <p style="margin:0;opacity:0.7;">Loading…</p>
+        <p style="margin:0;max-width:480px;opacity:0.7;">Loop any section of audio instantly. Perfect for music practice, language learning, and transcription.</p>
+        <noscript>
+          <p style="margin:0;color:#b91c1c;">JavaScript is disabled. Please enable JavaScript in your browser to use the Audio Repeater tool.</p>
+        </noscript>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
     <!-- Ads: social bar (per network instructions, right before </body>) -->
     <script data-cfasync="false" src="https://bauval.org/14/1ee260fde968a40c38169bdd6bbd3f3c"></script>
