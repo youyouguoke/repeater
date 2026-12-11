@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "repeater-production",
-  "compatibility_date": "2026-06-22",
+  "compatibility_date": "2025-06-01",
   "observability": {
     "enabled": true
   },
