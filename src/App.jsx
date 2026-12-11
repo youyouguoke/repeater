@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Music, Languages, FileText, CheckCircle, ChevronDown, ChevronUp, Upload, Headphones, Guitar, Piano, Mic, BookOpen, Globe, Volume2, ArrowRight, Video, Youtube, Wrench, Shield, Mail, ExternalLink, Menu, X } from 'lucide-react';
 import WaveformStage from './components/WaveformStage';
 import ControlDeck from './components/ControlDeck';
-import { trackEvent, trackPageview, EVENTS } from './lib/analytics';
+import { trackEvent, trackPageview, EVENTS, FUNNEL_EVENTS, FUNNEL_ACTIONS, FUNNEL_RESULTS } from './lib/analytics';
 import LanguageLearning from './pages/LanguageLearning';
 
 function App() {
@@ -26,6 +26,11 @@ function App() {
   const lastPauseTimeRef = useRef(0);
   const prevIsPlayingRef = useRef(isPlaying);
 
+  // 三步漏斗 · 第一步：来访（首页 / 挂载时记录 page_view）
+  useEffect(() => {
+    trackPageview('/');
+  }, []);
+
   useEffect(() => {
     if (prevIsPlayingRef.current && !isPlaying) {
       lastPauseTimeRef.current = currentTime;
@@ -39,6 +44,7 @@ function App() {
       setFile(uploadedFile);
       setIsPlaying(false);
       trackEvent(EVENTS.FILE_UPLOAD, { format: uploadedFile.name.split('.').pop().toLowerCase() });
+      trackEvent(FUNNEL_EVENTS.TOOL_USE, { action: FUNNEL_ACTIONS.AUDIO_UPLOAD });
     }
   };
 
@@ -80,6 +86,7 @@ function App() {
       setFile(droppedFile);
       setIsPlaying(false);
       trackEvent(EVENTS.FILE_DROP, { format: droppedFile.name.split('.').pop().toLowerCase() });
+      trackEvent(FUNNEL_EVENTS.TOOL_USE, { action: FUNNEL_ACTIONS.AUDIO_UPLOAD });
     }
   };
 
@@ -90,6 +97,7 @@ function App() {
     } else {
       setIsPlaying(true);
       trackEvent(EVENTS.PLAY_CLICK);
+      trackEvent(FUNNEL_EVENTS.TOOL_USE, { action: FUNNEL_ACTIONS.LOOP_START });
       const timeDiff = Math.abs(currentTime - lastPauseTimeRef.current);
       if (timeDiff > 0.1) {
         waveformRef.current?.replaySegment();
@@ -405,6 +413,8 @@ function App() {
                   setDuration(dur);
                   setRegionStart(0);
                   setRegionEnd(dur);
+                  // 三步漏斗 · 第三步：拿到结果（音频成功加载并可播放）
+                  trackEvent(FUNNEL_EVENTS.TOOL_RESULT, { result: FUNNEL_RESULTS.PLAYBACK_SUCCESS });
                 }}
                 onFinish={() => setIsPlaying(false)}
               />
