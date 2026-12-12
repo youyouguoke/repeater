@@ -98,7 +98,7 @@
       .diff-extra { background: #ffdbcd; color: #7d2d00; border-radius: 2px; padding: 0 1px; text-decoration: line-through; }
       .diff-ok { color: #0b1c30; }
     </style>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.tailwindcss.com"></script>
     <script>
       tailwind.config = {
         darkMode: "class",
@@ -570,8 +570,8 @@
       </div>
     </footer>
 
-    <!-- YouTube IFrame API -->
-    <script src="https://www.youtube.com/iframe_api"></script>
+    <!-- YouTube IFrame API (non-blocking; the inline script below handles late arrival via onYouTubeIframeAPIReady) -->
+    <script defer src="https://www.youtube.com/iframe_api"></script>
     <script>
       // ===== Mobile Menu Toggle =====
       const mobileMenuBtn = document.getElementById('mobile-menu-btn');
