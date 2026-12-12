@@ -4,6 +4,7 @@ import WaveformStage from './components/WaveformStage';
 import ControlDeck from './components/ControlDeck';
 import { trackEvent, trackPageview, EVENTS, FUNNEL_EVENTS, FUNNEL_ACTIONS, FUNNEL_RESULTS } from './lib/analytics';
 import LanguageLearning from './pages/LanguageLearning';
+import AnalyticsTags from './components/AnalyticsTags';
 
 function App() {
   const [file, setFile] = useState(null);
@@ -217,6 +218,7 @@ function App() {
 
   return (
     <div className="min-h-screen bg-background text-on-background font-sans">
+      <AnalyticsTags />
       {/* Navigation */}
       <nav className="sticky top-0 z-50 bg-surface/80 backdrop-blur-xl border-b border-outline-variant">
         <div className="max-w-container-max mx-auto px-gutter h-16 flex items-center justify-between">
