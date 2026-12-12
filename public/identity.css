@@ -1,0 +1,89 @@
+/* =============================================================
+   Online Repeater — unified visual identity
+   Single source of truth for the static/public HTML pages.
+   Mirrors src/index.css and tailwind.config.js tokens.
+   ============================================================= */
+
+@font-face {
+  font-family: 'Geist';
+  src: url('https://cdn.jsdelivr.net/npm/geist-font@1.1.0/fonts/geist-sans/Geist-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Geist';
+  src: url('https://cdn.jsdelivr.net/npm/geist-font@1.1.0/fonts/geist-sans/Geist-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Geist';
+  src: url('https://cdn.jsdelivr.net/npm/geist-font@1.1.0/fonts/geist-sans/Geist-SemiBold.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Geist';
+  src: url('https://cdn.jsdelivr.net/npm/geist-font@1.1.0/fonts/geist-sans/Geist-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  /* --- Unified palette (mirrors tailwind.config.js) --- */
+  --background: #f8f9ff;
+  --surface: #f8f9ff;
+  --surface-container-lowest: #fdfdff;
+  --surface-container-low: #eff4ff;
+  --surface-container: #e5eeff;
+  --surface-container-high: #dce9ff;
+  --on-background: #0b1c30;
+  --on-surface: #0b1c30;
+  --on-surface-variant: #434655;
+  --outline-variant: #c3c6d7;
+  --primary: #004ac6;
+  --primary-hover: #003ea8;
+  --on-primary: #ffffff;
+  --primary-container: #d6e3ff;
+  --error: #ba1a1a;
+  /* --- Type treatment --- */
+  --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+body {
+  margin: 0;
+  background-color: var(--background);
+  color: var(--on-background);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  /* Signature element: a faint audio-waveform bar texture. Purely
+     decorative, very low contrast, never competes with content. */
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(0, 74, 198, 0.03) 0px,
+    rgba(0, 74, 198, 0.03) 3px,
+    transparent 3px,
+    transparent 16px
+  );
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-sans);
+  letter-spacing: -0.02em;
+  color: var(--on-surface);
+}
+
+a { color: var(--primary); }
+a:hover { color: var(--primary-hover); }
+
+code, kbd, pre, .font-mono { font-family: var(--font-mono); }
+
+/* Custom scrollbar (Utility-Premium style) */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #c5c9d6; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--primary); }
+html { scrollbar-width: thin; scrollbar-color: #c5c9d6 transparent; }
