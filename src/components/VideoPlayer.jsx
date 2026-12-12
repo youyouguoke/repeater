@@ -106,7 +106,7 @@ const VideoPlayer = forwardRef(({
   }, [onEnded]);
 
   return (
-    <div className="relative w-full aspect-video bg-black rounded-xl overflow-hidden group">
+    <div className="relative w-full aspect-video bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden group">
       <video
         ref={videoRef}
         className="w-full h-full object-contain"

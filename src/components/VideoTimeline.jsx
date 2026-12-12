@@ -137,7 +137,7 @@ const VideoTimeline = ({
           onTouchStart={(e) => handleMouseDown(e, 'a')}
         >
           <div className="flex flex-col items-center">
-            <span className="bg-primary text-white text-[10px] font-bold px-1.5 py-0.5 rounded-sm mb-1 shadow-sm">
+            <span className="bg-primary text-on-primary text-[10px] font-bold px-1.5 py-0.5 rounded-sm mb-1 shadow-sm">
               A
             </span>
             <div className="w-1.5 h-6 bg-primary rounded-full shadow-sm group-hover:scale-110 transition-transform" />
@@ -152,7 +152,7 @@ const VideoTimeline = ({
           onTouchStart={(e) => handleMouseDown(e, 'b')}
         >
           <div className="flex flex-col items-center">
-            <span className="bg-primary text-white text-[10px] font-bold px-1.5 py-0.5 rounded-sm mb-1 shadow-sm">
+            <span className="bg-primary text-on-primary text-[10px] font-bold px-1.5 py-0.5 rounded-sm mb-1 shadow-sm">
               B
             </span>
             <div className="w-1.5 h-6 bg-primary rounded-full shadow-sm group-hover:scale-110 transition-transform" />
@@ -166,7 +166,7 @@ const VideoTimeline = ({
           onMouseDown={(e) => handleMouseDown(e, 'playhead')}
           onTouchStart={(e) => handleMouseDown(e, 'playhead')}
         >
-          <div className="h-8 w-0.5 bg-on-surface shadow-[0_0_8px_rgba(0,0,0,0.2)]" />
+          <div className="h-8 w-0.5 bg-on-surface shadow-md" />
           <div className="w-2 h-2 bg-on-surface rounded-full -translate-x-[3px] -mt-1" />
         </div>
       </div>
