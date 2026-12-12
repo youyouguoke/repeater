@@ -313,8 +313,8 @@ function App() {
         )}
       </nav>
 
-      {/* Hero Section - Compact */}
-      <header className="pt-9 pb-9 text-center">
+      {/* Hero Section - Compact (signature waveform texture is background-only) */}
+      <header className="signature-fade pt-9 pb-9 text-center">
         <div className="max-w-container-max mx-auto px-gutter">
           <div className="inline-flex items-center gap-2 px-3 py-1 bg-surface-container-low border border-outline-variant rounded-full text-xs text-on-surface-variant mb-9">
             <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>

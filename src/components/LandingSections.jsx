@@ -42,7 +42,7 @@ export default function LandingSections() {
     <div className="landing-sections">
       {/* 第一屏：拖入音频，出现波形与循环点 */}
       <section className="mb-xl">
-        <div className="bg-surface border border-outline-variant rounded-xl p-lg md:p-xl text-center">
+        <div className="signature-bg border border-outline-variant rounded-xl p-lg md:p-xl text-center">
           <h2 className="font-headline-md text-headline-md text-on-surface mb-md">Drop in audio, see the waveform, start looping</h2>
           <p className="max-w-2xl mx-auto text-body-lg text-on-surface-variant">
             Drag an audio file onto the tool above and the waveform appears instantly with A/B loop points ready to place.
