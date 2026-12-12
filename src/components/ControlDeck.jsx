@@ -41,7 +41,10 @@ const ControlDeck = ({
           Replay
         </button>
         <button
-          onClick={onLoopPlay}
+          onClick={() => {
+            trackEvent(isPlaying ? EVENTS.LOOP_STOP : EVENTS.LOOP_START);
+            onLoopPlay();
+          }}
           className={`w-12 h-12 rounded-full flex items-center justify-center shadow-md transition-all active:scale-95 flex-shrink-0 ${
             isPlaying
               ? 'bg-primary text-on-primary hover:opacity-90'
