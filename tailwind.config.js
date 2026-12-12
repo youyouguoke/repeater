@@ -10,7 +10,7 @@ export default {
         surface: '#f8f9ff',
         'surface-dim': '#cbdbf5',
         'surface-bright': '#f8f9ff',
-        'surface-container-lowest': '#ffffff',
+        'surface-container-lowest': '#fdfdff',
         'surface-container-low': '#eff4ff',
         'surface-container': '#e5eeff',
         'surface-container-high': '#dce9ff',
@@ -58,8 +58,9 @@ export default {
         accent: '#004ac6',
       },
       fontFamily: {
-        sans: ['Geist', 'system-ui', 'sans-serif'],
-        mono: ['JetBrains Mono', 'monospace'],
+        sans: ['Geist', 'Roboto', 'system-ui', 'sans-serif'],
+        display: ['Geist', 'Roboto', 'system-ui', 'sans-serif'],
+        mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
       },
       borderRadius: {
         sm: '0.25rem',
