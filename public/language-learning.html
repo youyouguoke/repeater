@@ -83,7 +83,7 @@
         font-display: swap;
       }
       .material-symbols-outlined {
-        font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz 24';
         vertical-align: middle;
       }
       /* Custom scrollbar */
@@ -92,6 +92,11 @@
       ::-webkit-scrollbar-thumb { background: #c5c9d6; border-radius: 3px; }
       ::-webkit-scrollbar-thumb:hover { background: #004ac6; }
       html { scrollbar-width: thin; scrollbar-color: #c5c9d6 transparent; }
+      .timeline-marker:hover { transform: scale(1.1); }
+      .timeline-handle:active { transform: scale(1.2); }
+      .diff-missing { background: #ffdad6; color: #93000a; border-radius: 2px; padding: 0 1px; }
+      .diff-extra { background: #ffdbcd; color: #7d2d00; border-radius: 2px; padding: 0 1px; text-decoration: line-through; }
+      .diff-ok { color: #0b1c30; }
     </style>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -212,28 +217,217 @@
 
     <main class="max-w-[1200px] mx-auto px-6 py-10">
       <!-- Hero Section -->
-      <header class="pt-12 pb-12 text-center">
-        <div class="inline-flex items-center gap-2 px-3 py-1 bg-surface-container-low border border-outline-variant rounded-full text-xs text-on-surface-variant mb-10">
+      <header class="pt-6 pb-6 text-center">
+        <div class="inline-flex items-center gap-2 px-3 py-1 bg-surface-container-low border border-outline-variant rounded-full text-xs text-on-surface-variant mb-6">
           <span class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
           BROWSER-BASED · PRIVACY-FIRST · FREE
         </div>
-        <h1 class="text-3xl md:text-4xl font-semibold text-on-surface mb-4 max-w-3xl mx-auto leading-tight tracking-tight">
+        <h1 class="text-3xl md:text-4xl font-semibold text-on-surface mb-3 max-w-3xl mx-auto leading-tight tracking-tight">
           Language Learning with Video · 精听英语视频学英语
         </h1>
         <p class="text-base text-on-surface-variant max-w-2xl mx-auto leading-relaxed">
           用英语视频做精听训练：选出一句台词，反复循环直到听清每一个词，再跟读（shadowing）和听写（dictation）。Loop a single sentence of any English video until you hear every word — then shadow it and dictate it.
         </p>
-        <div class="flex flex-wrap justify-center gap-3 mt-8">
-          <a href="/video" class="px-4 py-2 bg-primary-fixed hover:bg-primary-fixed-dim text-on-primary-fixed font-semibold rounded-lg transition-colors text-sm flex items-center gap-2">
-            <span class="material-symbols-outlined text-[18px]">upload</span>
-            Upload a video
-          </a>
-          <a href="/youtube" class="px-4 py-2 bg-surface-container-low border border-outline-variant rounded-lg text-sm font-medium text-secondary hover:bg-surface-container-high transition-colors flex items-center gap-2">
-            <span class="material-symbols-outlined text-[18px]">play_circle</span>
-            Loop a YouTube video
-          </a>
-        </div>
       </header>
+
+      <!-- ===== Intensive Listening Tool ===== -->
+      <section id="ll-tool" class="bg-white border border-outline-variant rounded-xl shadow-sm mb-16 overflow-hidden">
+        <!-- Source Bar: upload + paste link -->
+        <div class="bg-surface-container-low border-b border-outline-variant p-3 md:p-4">
+          <div class="flex flex-col md:flex-row gap-3">
+            <input id="file-input" type="file" accept="video/mp4,video/webm,video/quicktime,video/x-m4v" class="hidden" />
+            <button id="upload-btn" class="flex items-center justify-center gap-2 px-4 py-3 bg-primary-fixed hover:bg-primary-fixed-dim text-on-primary-fixed font-semibold rounded-lg transition-colors text-sm flex-shrink-0">
+              <span class="material-symbols-outlined text-[18px]">upload</span>
+              Upload a video
+            </button>
+            <input
+              id="video-url"
+              type="text"
+              placeholder="Paste a YouTube or direct video URL…"
+              class="flex-1 rounded-lg border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 text-sm px-4 py-3 bg-white text-on-surface outline-none transition-all"
+            />
+            <button id="load-btn" class="bg-primary-fixed hover:bg-primary-fixed-dim text-on-primary-fixed font-semibold px-6 py-3 rounded-lg transition-colors flex items-center justify-center gap-2 text-sm flex-shrink-0">
+              Load Video
+              <span class="material-symbols-outlined text-[18px]">play_circle</span>
+            </button>
+          </div>
+          <p class="text-[11px] text-on-surface-variant mt-2 flex items-center gap-1">
+            <span class="material-symbols-outlined text-[14px] text-primary">lock</span>
+            Uploaded files never leave your device. No upload to any server.
+          </p>
+        </div>
+
+        <!-- Player -->
+        <div id="player-container" class="relative aspect-video bg-black overflow-hidden">
+          <video id="video-player" class="absolute inset-0 w-full h-full object-contain" playsinline preload="metadata"></video>
+          <div id="youtube-player" class="absolute inset-0 w-full h-full"></div>
+          <div id="player-placeholder" class="absolute inset-0 flex items-center justify-center bg-surface-container-lowest">
+            <div class="text-center text-on-surface-variant">
+              <span class="material-symbols-outlined text-6xl mb-2">movie</span>
+              <p class="text-sm">Upload a video or paste a link to start</p>
+            </div>
+          </div>
+          <div id="play-overlay" class="hidden absolute inset-0 flex items-center justify-center bg-black/20 cursor-pointer">
+            <span class="material-symbols-outlined text-white text-6xl opacity-90">play_circle</span>
+          </div>
+          <!-- Bilingual subtitles overlay -->
+          <div id="subtitle-overlay" class="absolute bottom-3 left-0 right-0 px-4 text-center pointer-events-none">
+            <p id="sub-en" class="text-white text-base md:text-lg font-medium drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]"></p>
+            <p id="sub-zh" class="text-white/90 text-sm md:text-base drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]"></p>
+          </div>
+        </div>
+
+        <!-- Control Panel -->
+        <div class="p-3 md:p-4 space-y-3">
+          <!-- Timeline -->
+          <div class="relative px-1 select-none">
+            <div class="flex justify-between text-[10px] text-on-surface-variant font-mono mb-0.5">
+              <span id="time-start">00:00</span>
+              <span id="time-current" class="text-primary font-bold">00:00</span>
+              <span id="time-end">00:00</span>
+            </div>
+            <div id="track-container" class="relative h-8 flex items-center cursor-pointer">
+              <div class="absolute w-full h-1.5 bg-surface-container-highest rounded-full"></div>
+              <div id="loop-range" class="absolute h-1.5 bg-primary/20 rounded-full" style="left: 0%; width: 0%;"></div>
+              <div id="marker-a" class="absolute -translate-x-1/2 cursor-grab active:cursor-grabbing timeline-marker z-20" style="left: 0%; top: 0; bottom: 0; display: flex; align-items: center;">
+                <div class="flex flex-col items-center">
+                  <span class="bg-primary text-white text-[9px] font-bold px-1.5 py-0.5 rounded-md shadow-sm ring-2 ring-white">A</span>
+                  <div class="w-0.5 h-3 bg-primary rounded-full mt-0.5"></div>
+                </div>
+              </div>
+              <div id="marker-b" class="absolute -translate-x-1/2 cursor-grab active:cursor-grabbing timeline-marker z-20" style="left: 0%; top: 0; bottom: 0; display: flex; align-items: center;">
+                <div class="flex flex-col items-center">
+                  <span class="bg-primary text-white text-[9px] font-bold px-1.5 py-0.5 rounded-md shadow-sm ring-2 ring-white">B</span>
+                  <div class="w-0.5 h-3 bg-primary rounded-full mt-0.5"></div>
+                </div>
+              </div>
+              <div id="playhead" class="absolute -translate-x-1/2 cursor-grab active:cursor-grabbing timeline-handle z-10" style="left: 0%; top: 0; bottom: 0; display: flex; align-items: center;">
+                <div class="flex flex-col items-center">
+                  <div class="w-3 h-3 bg-primary rounded-full shadow-md ring-2 ring-white border border-primary"></div>
+                  <div class="h-5 w-0.5 bg-primary/80 rounded-full"></div>
+                </div>
+              </div>
+            </div>
+            <div class="flex justify-between text-[10px] font-mono text-primary mt-1">
+              <span id="label-a">A: 00:00.0</span>
+              <span id="label-b">B: 00:00.0</span>
+            </div>
+          </div>
+
+          <!-- Transport row -->
+          <div class="flex items-center gap-2">
+            <button id="replay-btn" class="flex-1 h-10 bg-surface-container-high border border-outline-variant rounded-lg text-xs font-medium hover:bg-surface-container transition-colors flex items-center justify-center gap-1">
+              <span class="material-symbols-outlined text-[14px]">replay</span>
+              Replay
+            </button>
+            <button id="play-btn" class="w-12 h-12 rounded-full flex items-center justify-center shadow-md transition-all active:scale-95 flex-shrink-0 bg-primary text-on-primary hover:opacity-90" aria-label="Play or pause">
+              <span id="play-icon" class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+            </button>
+            <button id="reset-btn" class="flex-1 h-10 bg-surface-container-high border border-outline-variant rounded-lg text-xs font-medium hover:bg-surface-container transition-colors flex items-center justify-center gap-1">
+              <span class="material-symbols-outlined text-[14px]">settings_backup_restore</span>
+              Reset
+            </button>
+          </div>
+
+          <!-- A/B inputs + settings -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+            <!-- A/B segment -->
+            <div class="space-y-1.5">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[9px] font-mono uppercase tracking-wider text-on-surface-variant w-10 flex-shrink-0">A start</span>
+                <input id="start-input" type="text" value="00:00.0" class="flex-1 min-w-0 bg-surface-container-low rounded-lg px-2 py-2 text-xs font-mono font-bold text-on-surface outline-none focus:ring-2 focus:ring-primary/30 border border-transparent" />
+                <button id="set-a-btn" class="px-2.5 py-2 bg-surface-container-high border border-outline-variant rounded-lg text-[10px] font-medium hover:bg-surface-container transition-colors flex-shrink-0">Set A</button>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-[9px] font-mono uppercase tracking-wider text-on-surface-variant w-10 flex-shrink-0">B end</span>
+                <input id="end-input" type="text" value="00:00.0" class="flex-1 min-w-0 bg-surface-container-low rounded-lg px-2 py-2 text-xs font-mono font-bold text-on-surface outline-none focus:ring-2 focus:ring-primary/30 border border-transparent" />
+                <button id="set-b-btn" class="px-2.5 py-2 bg-surface-container-high border border-outline-variant rounded-lg text-[10px] font-medium hover:bg-surface-container transition-colors flex-shrink-0">Set B</button>
+              </div>
+            </div>
+            <!-- Repeats + speed + gap -->
+            <div class="space-y-1.5">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[9px] font-mono uppercase tracking-wider text-on-surface-variant w-10 flex-shrink-0">Repeat</span>
+                <div id="repeat-controls" class="flex-1 bg-surface-container-low rounded-lg p-1 grid grid-cols-4 gap-1">
+                  <button data-count="1" class="repeat-btn py-1.5 rounded-md text-[10px] font-mono font-medium transition-all bg-surface-container-high border border-outline-variant text-on-surface-variant hover:bg-surface-container hover:text-on-surface">1x</button>
+                  <button data-count="5" class="repeat-btn py-1.5 rounded-md text-[10px] font-mono font-medium transition-all bg-surface-container-high border border-outline-variant text-on-surface-variant hover:bg-surface-container hover:text-on-surface">5x</button>
+                  <button data-count="10" class="repeat-btn py-1.5 rounded-md text-[10px] font-mono font-medium transition-all bg-surface-container-high border border-outline-variant text-on-surface-variant hover:bg-surface-container hover:text-on-surface">10x</button>
+                  <button data-count="infinity" class="repeat-btn py-1.5 rounded-md text-[10px] font-mono font-medium transition-all bg-primary text-on-primary shadow-sm">∞</button>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-[9px] font-mono uppercase tracking-wider text-on-surface-variant w-10 flex-shrink-0">Speed</span>
+                <select id="speed-select" class="flex-1 bg-surface-container-low rounded-lg px-2 py-2 text-[11px] font-mono font-medium text-on-surface outline-none border border-transparent cursor-pointer">
+                  <option value="0.5">0.5x</option>
+                  <option value="0.75">0.75x</option>
+                  <option value="1" selected>1x</option>
+                  <option value="1.25">1.25x</option>
+                  <option value="1.5">1.5x</option>
+                  <option value="2">2x</option>
+                </select>
+                <span class="text-[9px] font-mono uppercase tracking-wider text-on-surface-variant w-10 flex-shrink-0 text-right">Gap</span>
+                <select id="gap-select" class="w-20 bg-surface-container-low rounded-lg px-2 py-2 text-[11px] font-mono font-medium text-on-surface outline-none border border-transparent cursor-pointer" title="Pause between repeats">
+                  <option value="0" selected>0s</option>
+                  <option value="0.5">0.5s</option>
+                  <option value="1">1s</option>
+                  <option value="2">2s</option>
+                  <option value="3">3s</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sentences + practice panels -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+            <!-- Sentence list -->
+            <div class="bg-surface-container-low border border-outline-variant rounded-xl p-3 space-y-2">
+              <div class="flex items-center justify-between">
+                <p class="text-xs font-semibold text-on-surface">Sentences 句子列表</p>
+                <button id="add-sentence-btn" class="px-2.5 py-1.5 bg-primary text-on-primary rounded-lg text-[10px] font-semibold hover:opacity-90 transition-opacity flex items-center gap-1">
+                  <span class="material-symbols-outlined text-[13px]">add</span>
+                  Add current A–B
+                </button>
+              </div>
+              <p class="text-[10px] text-on-surface-variant">Set A/B around a sentence, then add it. Click a row to jump and loop it.</p>
+              <div id="sentence-list" class="space-y-1.5 max-h-44 overflow-y-auto pr-1">
+                <p id="sentence-empty" class="text-[11px] text-on-surface-variant text-center py-4">No sentences yet — add your first one above.</p>
+              </div>
+            </div>
+            <!-- Subtitles + shadowing + dictation -->
+            <div class="space-y-2">
+              <div class="bg-surface-container-low border border-outline-variant rounded-xl p-3 space-y-2">
+                <div class="flex items-center justify-between">
+                  <p class="text-xs font-semibold text-on-surface">Subtitles 字幕</p>
+                  <button id="toggle-subs-btn" class="px-2.5 py-1.5 bg-surface-container-high border border-outline-variant rounded-lg text-[10px] font-medium hover:bg-surface-container transition-colors flex items-center gap-1">
+                    <span class="material-symbols-outlined text-[13px]">visibility</span>
+                    <span id="toggle-subs-label">Hide subtitles</span>
+                  </button>
+                </div>
+                <div class="space-y-1.5">
+                  <input id="sub-en-input" type="text" placeholder="English sentence (current sentence)" class="w-full bg-white rounded-lg px-2.5 py-1.5 text-xs text-on-surface outline-none border border-outline-variant focus:border-primary" />
+                  <input id="sub-zh-input" type="text" placeholder="中文翻译" class="w-full bg-white rounded-lg px-2.5 py-1.5 text-xs text-on-surface outline-none border border-outline-variant focus:border-primary" />
+                </div>
+              </div>
+              <div class="bg-surface-container-low border border-outline-variant rounded-xl p-3 space-y-2">
+                <p class="text-xs font-semibold text-on-surface">Shadowing 跟读</p>
+                <p id="shadow-text" class="text-xs text-on-surface-variant leading-relaxed">Pick a sentence on the left, listen once, then speak along with the loop.</p>
+                <button id="shadow-btn" class="w-full h-9 bg-surface-container-high border border-outline-variant rounded-lg text-xs font-medium hover:bg-surface-container transition-colors flex items-center justify-center gap-1">
+                  <span class="material-symbols-outlined text-[14px]">record_voice_over</span>
+                  Loop it for shadowing
+                </button>
+              </div>
+              <div class="bg-surface-container-low border border-outline-variant rounded-xl p-3 space-y-2">
+                <div class="flex items-center justify-between">
+                  <p class="text-xs font-semibold text-on-surface">Dictation 听写</p>
+                  <button id="dictation-btn" class="px-2.5 py-1.5 bg-primary text-on-primary rounded-lg text-[10px] font-semibold hover:opacity-90 transition-opacity">Compare</button>
+                </div>
+                <textarea id="dictation-input" rows="2" placeholder="Hide the subtitles, listen, and type exactly what you hear…" class="w-full bg-white rounded-lg px-2.5 py-1.5 text-xs text-on-surface outline-none border border-outline-variant focus:border-primary resize-none"></textarea>
+                <div id="dictation-result" class="hidden text-xs leading-relaxed bg-white border border-outline-variant rounded-lg px-2.5 py-2 min-h-[2rem]"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
 
       <!-- How to Practice -->
       <section class="mb-20 mt-4">
@@ -321,7 +515,7 @@
               <span class="material-symbols-outlined text-on-surface-variant transition-transform">expand_more</span>
             </button>
             <div class="faq-content hidden px-4 pb-4 text-sm text-on-surface-variant border-t border-outline-variant pt-4">
-              For YouTube videos use our <a href="/youtube" class="text-primary hover:underline">YouTube Looper</a>. For your own video files use the <a href="/video" class="text-primary hover:underline">Video Repeater</a> — everything stays in your browser.
+              You can practice right here: upload a video or paste a YouTube link in the tool above, then loop single sentences with bilingual subtitles, shadowing and dictation. For pure looping you can also use the <a href="/youtube" class="text-primary hover:underline">YouTube Looper</a> or the <a href="/video" class="text-primary hover:underline">Video Repeater</a> — everything stays in your browser.
             </div>
           </div>
           <div class="border border-outline-variant rounded-xl overflow-hidden">
@@ -339,7 +533,7 @@
               <span class="material-symbols-outlined text-on-surface-variant transition-transform">expand_more</span>
             </button>
             <div class="faq-content hidden px-4 pb-4 text-sm text-on-surface-variant border-t border-outline-variant pt-4">
-              Yes. Both repeaters let you adjust playback speed (0.5x–2x). Start slow to catch individual sounds, then return to normal speed to train real-time listening.
+              Yes. The tool above lets you adjust playback speed (0.5x–2x) at any time. Start slow to catch individual sounds, then return to normal speed to train real-time listening.
             </div>
           </div>
           <div class="border border-outline-variant rounded-xl overflow-hidden">
@@ -376,20 +570,540 @@
       </div>
     </footer>
 
+    <!-- YouTube IFrame API -->
+    <script src="https://www.youtube.com/iframe_api"></script>
     <script>
       // ===== Mobile Menu Toggle =====
       const mobileMenuBtn = document.getElementById('mobile-menu-btn');
       const mobileMenu = document.getElementById('mobile-menu');
       if (mobileMenuBtn && mobileMenu) {
-        mobileMenuBtn.addEventListener('click', () => {
-          mobileMenu.classList.toggle('hidden');
-        });
+        mobileMenuBtn.addEventListener('click', () => mobileMenu.classList.toggle('hidden'));
         mobileMenu.querySelectorAll('a').forEach(link => {
-          link.addEventListener('click', () => {
-            mobileMenu.classList.add('hidden');
-          });
+          link.addEventListener('click', () => mobileMenu.classList.add('hidden'));
         });
       }
+
+      // ===== Intensive Listening Tool =====
+      // Playback is abstracted over an HTML5 <video> (uploaded file via object URL,
+      // or a direct video URL) and the YouTube IFrame API, so all controls below
+      // work the same for both sources. Nothing is ever uploaded to a server.
+      const video = document.getElementById('video-player');
+      const playOverlay = document.getElementById('play-overlay');
+      const playBtn = document.getElementById('play-btn');
+      const playIcon = document.getElementById('play-icon');
+      const fileInput = document.getElementById('file-input');
+      const urlInput = document.getElementById('video-url');
+      const trackContainer = document.getElementById('track-container');
+      const markerA = document.getElementById('marker-a');
+      const markerB = document.getElementById('marker-b');
+      const playhead = document.getElementById('playhead');
+      const loopRange = document.getElementById('loop-range');
+
+      let mode = null;            // 'file' (html5 video) | 'yt' | null
+      let player = null;          // YT.Player
+      let duration = 0;
+      let loopStart = 0;
+      let loopEnd = 0;
+      let loopCount = Infinity;
+      let currentLoop = 0;
+      let speed = 1;
+      let gapSeconds = 0;
+      let isPlaying = false;
+      let dragging = null;
+      let fileUrl = null;
+      let sentences = [];          // {start, end, en, zh}
+      let activeSentence = -1;
+      let tickInterval = null;
+
+      function formatTime(time) {
+        if (!time && time !== 0) return '00:00.0';
+        const mins = Math.floor(time / 60);
+        const secs = Math.floor(time % 60);
+        const ms = Math.floor((time % 1) * 10);
+        return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}.${ms}`;
+      }
+
+      function parseTime(str) {
+        const m = String(str).trim().match(/^(\d+):([0-5]?\d)(?:[.:](\d))?$/);
+        if (!m) return null;
+        return parseInt(m[1]) * 60 + parseInt(m[2]) + (m[3] ? parseInt(m[3]) / 10 : 0);
+      }
+
+      function extractVideoId(url) {
+        const patterns = [
+          /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/v\/|youtube\.com\/shorts\/)([a-zA-Z0-9_-]{11})/,
+          /^([a-zA-Z0-9_-]{11})$/
+        ];
+        for (const pattern of patterns) {
+          const match = url.match(pattern);
+          if (match) return match[1];
+        }
+        return null;
+      }
+
+      // ===== Source loading =====
+      function resetState() {
+        duration = 0; loopStart = 0; loopEnd = 0; currentLoop = 0;
+        isPlaying = false;
+        playIcon.textContent = 'play_arrow';
+        playOverlay.classList.add('hidden');
+      }
+
+      function showPlaceholder(show) {
+        document.getElementById('player-placeholder').classList.toggle('hidden', !show);
+        if (show) playOverlay.classList.add('hidden');
+      }
+
+      document.getElementById('upload-btn').addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', (e) => {
+        if (e.target.files.length > 0) loadFile(e.target.files[0]);
+        fileInput.value = '';
+      });
+
+      function loadFile(file) {
+        // Object URL keeps the file entirely in the browser — no network upload.
+        destroyYouTube();
+        if (fileUrl) URL.revokeObjectURL(fileUrl);
+        fileUrl = URL.createObjectURL(file);
+        mode = 'file';
+        video.classList.remove('hidden');
+        video.src = fileUrl;
+        video.load();
+        resetState();
+        showPlaceholder(false);
+        urlInput.value = '';
+      }
+
+      function destroyYouTube() {
+        if (player && player.destroy) { try { player.destroy(); } catch (e) {} }
+        player = null;
+        const ytDiv = document.getElementById('youtube-player');
+        if (ytDiv) ytDiv.innerHTML = '';
+      }
+
+      function loadUrl() {
+        const url = urlInput.value.trim();
+        if (!url) return;
+        const videoId = extractVideoId(url);
+        if (videoId) {
+          loadYouTube(videoId);
+        } else if (/^https?:\/\//i.test(url)) {
+          loadDirectUrl(url);
+        } else {
+          urlInput.classList.add('ring-2', 'ring-error');
+          setTimeout(() => urlInput.classList.remove('ring-2', 'ring-error'), 2000);
+        }
+      }
+
+      function loadDirectUrl(url) {
+        destroyYouTube();
+        if (fileUrl) { URL.revokeObjectURL(fileUrl); fileUrl = null; }
+        mode = 'file';
+        video.classList.remove('hidden');
+        video.src = url;
+        video.load();
+        resetState();
+        showPlaceholder(false);
+      }
+
+      function loadYouTube(videoId) {
+        if (fileUrl) { URL.revokeObjectURL(fileUrl); fileUrl = null; }
+        video.removeAttribute('src');
+        video.classList.add('hidden');
+        mode = 'yt';
+        resetState();
+        showPlaceholder(false);
+        destroyYouTube();
+        if (typeof YT !== 'undefined' && YT.Player) {
+          createYouTubePlayer(videoId);
+        } else {
+          window.onYouTubeIframeAPIReady = () => createYouTubePlayer(videoId);
+        }
+      }
+
+      function createYouTubePlayer(videoId) {
+        player = new YT.Player('youtube-player', {
+          videoId,
+          playerVars: { enablejsapi: 1, origin: window.location.origin, rel: 0, playsinline: 1 },
+          events: {
+            onReady: (e) => { duration = e.target.getDuration(); loopEnd = duration; e.target.setPlaybackRate(speed); updateUI(); },
+            onStateChange: (e) => { setIsPlaying(e.data === YT.PlayerState.PLAYING); }
+          }
+        });
+      }
+
+      document.getElementById('load-btn').addEventListener('click', loadUrl);
+      urlInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') loadUrl(); });
+
+      // ===== Playback abstraction =====
+      function getCurrentTime() {
+        if (mode === 'yt') return (player && player.getCurrentTime) ? player.getCurrentTime() : 0;
+        return video.currentTime || 0;
+      }
+
+      function seekTo(time) {
+        time = Math.max(0, Math.min(duration || time, time));
+        if (mode === 'yt') { if (player && player.seekTo) player.seekTo(time, true); }
+        else video.currentTime = time;
+      }
+
+      function applySpeed() {
+        if (mode === 'yt') { if (player && player.setPlaybackRate) player.setPlaybackRate(speed); }
+        else video.playbackRate = speed;
+      }
+
+      function setIsPlaying(playing) {
+        isPlaying = playing;
+        playIcon.textContent = playing ? 'pause' : 'play_arrow';
+        if (mode === 'file') playOverlay.classList.toggle('hidden', playing);
+      }
+
+      function play() {
+        if (!mode) return;
+        if (mode === 'yt') { if (player && player.playVideo) player.playVideo(); }
+        else video.play().catch(() => {});
+        setIsPlaying(true);
+      }
+
+      function pause() {
+        if (!mode) return;
+        if (mode === 'yt') { if (player && player.pauseVideo) player.pauseVideo(); }
+        else video.pause();
+        setIsPlaying(false);
+      }
+
+      function togglePlay() {
+        if (!mode) return;
+        if (mode === 'yt' && player && player.getPlayerState) {
+          if (player.getPlayerState() === YT.PlayerState.PLAYING) pause(); else play();
+        } else {
+          isPlaying ? pause() : play();
+        }
+      }
+
+      playBtn.addEventListener('click', togglePlay);
+      playOverlay.addEventListener('click', togglePlay);
+
+      video.addEventListener('loadedmetadata', () => {
+        duration = isFinite(video.duration) && video.duration > 0 ? video.duration : 0;
+        loopStart = 0; loopEnd = duration; currentLoop = 0;
+        applySpeed();
+        updateUI();
+      });
+      video.addEventListener('play', () => setIsPlaying(true));
+      video.addEventListener('pause', () => setIsPlaying(false));
+      video.addEventListener('ended', () => { currentLoop = 0; setIsPlaying(false); });
+
+      // ===== Loop tick (shared by both modes, with pause gap) =====
+      let inGap = false;
+      function tick() {
+        if (!mode || inGap) return;
+        const time = getCurrentTime();
+        if (loopStart < loopEnd && time >= loopEnd - 0.05) {
+          const willRepeat = loopCount === Infinity || currentLoop < loopCount - 1;
+          if (willRepeat) {
+            if (loopCount !== Infinity) currentLoop++;
+            if (gapSeconds > 0) {
+              inGap = true;
+              pause();
+              setTimeout(() => { inGap = false; seekTo(loopStart); play(); }, gapSeconds * 1000);
+            } else {
+              seekTo(loopStart);
+              if (mode === 'file' && video.paused) play();
+            }
+          } else {
+            currentLoop = 0;
+            pause();
+          }
+        }
+        updateUI();
+      }
+
+      if (tickInterval) clearInterval(tickInterval);
+      tickInterval = setInterval(tick, 100);
+
+      // ===== UI update =====
+      function timeToPercent(time) {
+        if (!duration) return 0;
+        return Math.max(0, Math.min(100, (time / duration) * 100));
+      }
+
+      function percentToTime(percent) {
+        if (!duration) return 0;
+        return (percent / 100) * duration;
+      }
+
+      function getTimeFromEvent(e) {
+        const rect = trackContainer.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        return percentToTime(((clientX - rect.left) / rect.width) * 100);
+      }
+
+      function updateUI() {
+        const current = getCurrentTime();
+        const startPct = timeToPercent(loopStart);
+        const endPct = timeToPercent(loopEnd);
+        markerA.style.left = `${startPct}%`;
+        markerB.style.left = `${endPct}%`;
+        playhead.style.left = `${timeToPercent(current)}%`;
+        loopRange.style.left = `${startPct}%`;
+        loopRange.style.width = `${endPct - startPct}%`;
+        document.getElementById('label-a').textContent = `A: ${formatTime(loopStart)}`;
+        document.getElementById('label-b').textContent = `B: ${formatTime(loopEnd)}`;
+        document.getElementById('time-start').textContent = formatTime(0);
+        document.getElementById('time-end').textContent = formatTime(duration);
+        document.getElementById('time-current').textContent = formatTime(current);
+        const startInput = document.getElementById('start-input');
+        const endInput = document.getElementById('end-input');
+        if (document.activeElement !== startInput) startInput.value = formatTime(loopStart);
+        if (document.activeElement !== endInput) endInput.value = formatTime(loopEnd);
+        updateSubtitles(current);
+      }
+
+      // ===== A/B controls =====
+      document.getElementById('replay-btn').addEventListener('click', () => { seekTo(loopStart); currentLoop = 0; play(); });
+      document.getElementById('reset-btn').addEventListener('click', () => {
+        loopStart = 0; loopEnd = duration; currentLoop = 0; seekTo(0); updateUI();
+      });
+      document.getElementById('set-a-btn').addEventListener('click', () => {
+        loopStart = Math.max(0, Math.min(getCurrentTime(), loopEnd - 0.5));
+        currentLoop = 0; updateUI();
+      });
+      document.getElementById('set-b-btn').addEventListener('click', () => {
+        loopEnd = Math.min(duration, Math.max(getCurrentTime(), loopStart + 0.5));
+        currentLoop = 0; updateUI();
+      });
+
+      document.getElementById('start-input').addEventListener('change', (e) => {
+        const t = parseTime(e.target.value);
+        if (t !== null) { loopStart = Math.max(0, Math.min(t, loopEnd - 0.5)); currentLoop = 0; updateUI(); }
+        else e.target.value = formatTime(loopStart);
+      });
+      document.getElementById('end-input').addEventListener('change', (e) => {
+        const t = parseTime(e.target.value);
+        if (t !== null) { loopEnd = Math.min(duration, Math.max(t, loopStart + 0.5)); currentLoop = 0; updateUI(); }
+        else e.target.value = formatTime(loopEnd);
+      });
+
+      // Timeline dragging
+      function handleMouseDown(e, type) {
+        if (!mode) return;
+        e.preventDefault();
+        e.stopPropagation();
+        dragging = type;
+      }
+      function handleMouseMove(e) {
+        if (!dragging || !mode) return;
+        const time = getTimeFromEvent(e);
+        if (dragging === 'a') loopStart = Math.max(0, Math.min(time, loopEnd - 0.5));
+        else if (dragging === 'b') { loopEnd = Math.min(duration, time); if (loopEnd < loopStart + 0.5) loopEnd = loopStart + 0.5; }
+        else seekTo(time);
+        updateUI();
+      }
+      function handleMouseUp() { dragging = null; }
+
+      markerA.addEventListener('mousedown', (e) => handleMouseDown(e, 'a'));
+      markerA.addEventListener('touchstart', (e) => handleMouseDown(e, 'a'), { passive: false });
+      markerB.addEventListener('mousedown', (e) => handleMouseDown(e, 'b'));
+      markerB.addEventListener('touchstart', (e) => handleMouseDown(e, 'b'), { passive: false });
+      playhead.addEventListener('mousedown', (e) => handleMouseDown(e, 'playhead'));
+      playhead.addEventListener('touchstart', (e) => handleMouseDown(e, 'playhead'), { passive: false });
+      trackContainer.addEventListener('click', (e) => {
+        if (dragging || !mode) return;
+        seekTo(getTimeFromEvent(e));
+        updateUI();
+      });
+      window.addEventListener('mousemove', handleMouseMove);
+      window.addEventListener('mouseup', handleMouseUp);
+      window.addEventListener('touchmove', handleMouseMove, { passive: false });
+      window.addEventListener('touchend', handleMouseUp);
+
+      // Repeat count
+      document.querySelectorAll('.repeat-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.repeat-btn').forEach(b => {
+            b.classList.remove('bg-primary', 'text-on-primary', 'shadow-sm');
+            b.classList.add('bg-surface-container-high', 'border', 'border-outline-variant', 'text-on-surface-variant', 'hover:bg-surface-container', 'hover:text-on-surface');
+          });
+          btn.classList.remove('bg-surface-container-high', 'border', 'border-outline-variant', 'text-on-surface-variant', 'hover:bg-surface-container', 'hover:text-on-surface');
+          btn.classList.add('bg-primary', 'text-on-primary', 'shadow-sm');
+          loopCount = btn.dataset.count === 'infinity' ? Infinity : parseInt(btn.dataset.count);
+          currentLoop = 0;
+        });
+      });
+
+      // Speed (applied immediately)
+      document.getElementById('speed-select').addEventListener('change', (e) => {
+        speed = parseFloat(e.target.value);
+        applySpeed();
+      });
+
+      // Gap between repeats (applied immediately)
+      document.getElementById('gap-select').addEventListener('change', (e) => {
+        gapSeconds = parseFloat(e.target.value);
+      });
+
+      // ===== Sentences =====
+      const subEnInput = document.getElementById('sub-en-input');
+      const subZhInput = document.getElementById('sub-zh-input');
+
+      function renderSentences() {
+        const list = document.getElementById('sentence-list');
+        const empty = document.getElementById('sentence-empty');
+        empty.classList.toggle('hidden', sentences.length > 0);
+        list.querySelectorAll('.sentence-row').forEach(row => row.remove());
+        sentences.forEach((s, i) => {
+          const row = document.createElement('div');
+          row.className = 'sentence-row flex items-center gap-1.5 bg-white border border-outline-variant rounded-lg p-1.5 cursor-pointer hover:border-primary transition-colors' + (i === activeSentence ? ' border-primary bg-surface-container-low' : '');
+          row.innerHTML = `
+            <span class="text-[10px] font-mono text-primary font-bold flex-shrink-0">${formatTime(s.start)}–${formatTime(s.end)}</span>
+            <input class="sentence-text flex-1 min-w-0 bg-transparent text-[11px] text-on-surface outline-none" value="" aria-label="Sentence text" />
+            <button class="sentence-del p-1 text-on-surface-variant hover:text-error flex-shrink-0" aria-label="Delete sentence"><span class="material-symbols-outlined text-[13px]">close</span></button>`;
+          row.querySelector('.sentence-text').value = s.en;
+          row.querySelector('.sentence-text').addEventListener('input', (e) => {
+            s.en = e.target.value;
+            if (i === activeSentence) { subEnInput.value = s.en; updateSubtitles(getCurrentTime()); }
+          });
+          row.querySelector('.sentence-text').addEventListener('click', (e) => e.stopPropagation());
+          row.querySelector('.sentence-del').addEventListener('click', (e) => {
+            e.stopPropagation();
+            sentences.splice(i, 1);
+            if (activeSentence >= sentences.length) activeSentence = sentences.length - 1;
+            renderSentences();
+          });
+          row.addEventListener('click', () => activateSentence(i));
+          list.appendChild(row);
+        });
+      }
+
+      function activateSentence(i) {
+        const s = sentences[i];
+        if (!s) return;
+        activeSentence = i;
+        loopStart = s.start; loopEnd = s.end; currentLoop = 0;
+        subEnInput.value = s.en; subZhInput.value = s.zh;
+        document.getElementById('shadow-text').textContent = s.en || 'Listen and speak along.';
+        seekTo(s.start);
+        play();
+        renderSentences();
+        updateUI();
+      }
+
+      document.getElementById('add-sentence-btn').addEventListener('click', () => {
+        if (!mode || loopEnd <= loopStart) return;
+        sentences.push({ start: loopStart, end: loopEnd, en: subEnInput.value.trim(), zh: subZhInput.value.trim() });
+        activeSentence = sentences.length - 1;
+        renderSentences();
+        updateUI();
+      });
+
+      // ===== Bilingual subtitles =====
+      let subsVisible = true;
+      const subEn = document.getElementById('sub-en');
+      const subZh = document.getElementById('sub-zh');
+
+      function updateSubtitles(current) {
+        let s = null;
+        if (activeSentence >= 0 && current >= sentences[activeSentence].start - 0.1 && current <= sentences[activeSentence].end + 0.1) {
+          s = sentences[activeSentence];
+        } else {
+          s = sentences.find(x => current >= x.start && current <= x.end) || null;
+        }
+        const en = s ? s.en : (activeSentence >= 0 ? subEnInput.value : '');
+        const zh = s ? s.zh : (activeSentence >= 0 ? subZhInput.value : '');
+        subEn.textContent = subsVisible ? en : '';
+        subZh.textContent = subsVisible ? zh : '';
+      }
+
+      subEnInput.addEventListener('input', () => {
+        if (activeSentence >= 0) { sentences[activeSentence].en = subEnInput.value; renderSentences(); }
+        updateSubtitles(getCurrentTime());
+      });
+      subZhInput.addEventListener('input', () => {
+        if (activeSentence >= 0) { sentences[activeSentence].zh = subZhInput.value; renderSentences(); }
+        updateSubtitles(getCurrentTime());
+      });
+
+      document.getElementById('toggle-subs-btn').addEventListener('click', () => {
+        subsVisible = !subsVisible;
+        document.getElementById('toggle-subs-label').textContent = subsVisible ? 'Hide subtitles' : 'Show subtitles';
+        updateSubtitles(getCurrentTime());
+      });
+
+      // ===== Shadowing =====
+      document.getElementById('shadow-btn').addEventListener('click', () => {
+        if (!mode) return;
+        if (activeSentence >= 0) { loopStart = sentences[activeSentence].start; loopEnd = sentences[activeSentence].end; }
+        currentLoop = 0;
+        seekTo(loopStart);
+        play();
+        updateUI();
+      });
+
+      // ===== Dictation (word-level diff) =====
+      function tokenize(text) {
+        return text.toLowerCase().replace(/[^a-z0-9'\s\u4e00-\u9fff]/g, ' ').split(/\s+/).filter(Boolean);
+      }
+
+      function escapeHtml(s) {
+        return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      document.getElementById('dictation-btn').addEventListener('click', () => {
+        const result = document.getElementById('dictation-result');
+        const typedRaw = document.getElementById('dictation-input').value;
+        const targetRaw = activeSentence >= 0 ? sentences[activeSentence].en : subEnInput.value;
+        result.classList.remove('hidden');
+        if (!typedRaw.trim()) {
+          result.innerHTML = '<span class="text-on-surface-variant">Type what you heard first, then press Compare.</span>';
+          return;
+        }
+        if (!targetRaw.trim()) {
+          result.innerHTML = '<span class="text-on-surface-variant">Add or select a sentence with English text first.</span>';
+          return;
+        }
+        const typed = tokenize(typedRaw);
+        const target = tokenize(targetRaw);
+        // LCS table
+        const n = typed.length, m = target.length;
+        const dp = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+        for (let i = n - 1; i >= 0; i--) {
+          for (let j = m - 1; j >= 0; j--) {
+            dp[i][j] = typed[i] === target[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+          }
+        }
+        let i = 0, j = 0, html = '';
+        while (i < n && j < m) {
+          if (typed[i] === target[j]) { html += `<span class="diff-ok">${escapeHtml(typed[i])}</span> `; i++; j++; }
+          else if (dp[i + 1][j] >= dp[i][j + 1]) { html += `<span class="diff-extra">${escapeHtml(typed[i])}</span> `; i++; }
+          else { html += `<span class="diff-missing">${escapeHtml(target[j])}</span> `; j++; }
+        }
+        while (i < n) { html += `<span class="diff-extra">${escapeHtml(typed[i])}</span> `; i++; }
+        while (j < m) { html += `<span class="diff-missing">${escapeHtml(target[j])}</span> `; j++; }
+        const correct = dp[0][0];
+        const pct = m ? Math.round((correct / m) * 100) : 100;
+        result.innerHTML = `<p class="text-[10px] text-on-surface-variant mb-1">Accuracy: ${pct}% · <span class="diff-missing">missing word</span> · <span class="diff-extra">extra word</span></p><p>${html}</p>`;
+      });
+
+      // Keyboard shortcuts
+      document.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
+        switch (e.key.toLowerCase()) {
+          case ' ':
+            e.preventDefault();
+            togglePlay();
+            break;
+          case 'a':
+            document.getElementById('set-a-btn').click();
+            break;
+          case 'b':
+            document.getElementById('set-b-btn').click();
+            break;
+          case 'r':
+            document.getElementById('reset-btn').click();
+            break;
+        }
+      });
 
       // FAQ toggle
       document.querySelectorAll('.faq-toggle').forEach(toggle => {
