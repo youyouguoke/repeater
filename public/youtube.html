@@ -197,7 +197,7 @@
       .timeline-marker:hover { transform: scale(1.1); }
       .timeline-handle:active { transform: scale(1.2); }
     </style>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.tailwindcss.com"></script>
     <script>
       tailwind.config = {
         darkMode: "class",
@@ -704,8 +704,8 @@
       </div>
     </footer>
 
-    <!-- YouTube IFrame API -->
-    <script src="https://www.youtube.com/iframe_api"></script>
+    <!-- YouTube IFrame API (non-blocking; the inline script below handles late arrival via onYouTubeIframeAPIReady) -->
+    <script defer src="https://www.youtube.com/iframe_api"></script>
     <script>
       // ===== Mobile Menu Toggle =====
       const mobileMenuBtn = document.getElementById('mobile-menu-btn');
