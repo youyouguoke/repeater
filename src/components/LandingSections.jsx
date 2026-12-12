@@ -90,6 +90,11 @@ export default function LandingSections() {
             </div>
           </div>
         </div>
+        <p className="text-center mt-md">
+          <a href="https://repeater.online/pages/audio-repeater-for-music-practice.html" className="font-label-md text-label-md text-primary hover:underline">
+            Read the full music practice looper guide
+          </a>
+        </p>
       </section>
 
       {/* 语言学习 */}
