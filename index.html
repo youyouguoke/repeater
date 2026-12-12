@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="en" class="scroll-smooth">
   <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-9QL6RZ2NJD"></script>
     <script>
@@ -16,11 +18,7 @@
       plausible.init()
     </script>
     <script defer src="https://feedback-hub.youyouguoke.workers.dev/widget.js" data-site-id="repeater"></script>
-    <!-- Ads: popunder (per network instructions, right before the closing head tag; one per page) -->
-    <script data-cfasync="false" src="https://abscloud.org/1/d4d094e4db896ca035eab02833fccbef"></script>
-    <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="format-detection" content="telephone=no" />
@@ -201,7 +199,32 @@
       </div>
     </div>
     <script type="module" src="/src/main.jsx"></script>
-    <!-- Ads: social bar (per network instructions, right before the closing body tag) -->
-    <script data-cfasync="false" src="https://bauval.org/14/1ee260fde968a40c38169bdd6bbd3f3c"></script>
+    <!-- Ads loader: injects both ad scripts (popunder in head, social bar in body) only after
+         the page has rendered, so a slow or blocked ad network can never hold first render. -->
+    <script>
+      (function () {
+        var ads = [
+          { src: 'https://abscloud.org/1/d4d094e4db896ca035eab02833fccbef', parent: 'head' },
+          { src: 'https://bauval.org/14/1ee260fde968a40c38169bdd6bbd3f3c', parent: 'body' }
+        ];
+        function loadAds() {
+          if (window.__adsLoaded) return;
+          window.__adsLoaded = true;
+          ads.forEach(function (ad) {
+            var s = document.createElement('script');
+            s.setAttribute('data-cfasync', 'false');
+            s.async = true;
+            s.src = ad.src;
+            (ad.parent === 'head' ? document.head : document.body).appendChild(s);
+          });
+        }
+        if (document.readyState === 'complete') {
+          loadAds();
+        } else {
+          window.addEventListener('load', loadAds, { once: true });
+          setTimeout(loadAds, 3000);
+        }
+      })();
+    </script>
   </body>
 </html>
