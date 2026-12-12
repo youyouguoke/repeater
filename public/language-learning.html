@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="format-detection" content="telephone=no" />
+
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-9QL6RZ2NJD"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-9QL6RZ2NJD');
+    </script>
+    <!-- Plausible Analytics -->
+    <script async src="https://plausible.shipsolo.io/js/pa-vDaTCokPntq6SvKJxslQ7.js"></script>
+    <script>
+      window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};
+      plausible.init()
+    </script>
+
+    <!-- SEO Meta Tags -->
+    <title>Language Learning with Video — 精听英语视频学英语 | Online Repeater</title>
+    <meta name="description" content="精听英语视频学英语：Loop sentences of any English video, adjust speed and repeats, and practice with bilingual subtitles, shadowing and dictation. Free, browser-based, no download." />
+    <meta name="keywords" content="language learning video, intensive listening, 精听英语, 英语精听, loop english video, learn english with video, shadowing practice, dictation practice, english listening practice" />
+    <link rel="canonical" href="https://repeater.online/language-learning" />
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://repeater.online/language-learning" />
+    <meta property="og:title" content="Language Learning with Video — 精听英语视频学英语 | Online Repeater" />
+    <meta property="og:description" content="精听英语视频学英语：Loop sentences of any English video, adjust speed and repeats, and practice with bilingual subtitles, shadowing and dictation. Free, browser-based, no download." />
+    <meta property="og:site_name" content="Online Repeater" />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:url" content="https://repeater.online/language-learning" />
+    <meta name="twitter:title" content="Language Learning with Video — 精听英语视频学英语 | Online Repeater" />
+    <meta name="twitter:description" content="精听英语视频学英语：Loop sentences of any English video, adjust speed and repeats, and practice with bilingual subtitles, shadowing and dictation." />
+
+    <!-- Structured Data / Schema.org - WebSite -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "name": "Language Learning with Video",
+      "url": "https://repeater.online/language-learning"
+    }
+    </script>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+    <style>
+      @font-face {
+        font-family: 'Geist';
+        src: url('https://cdn.jsdelivr.net/npm/geist-font@1.1.0/fonts/geist-sans/Geist-Regular.woff2') format('woff2');
+        font-weight: 400;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'Geist';
+        src: url('https://cdn.jsdelivr.net/npm/geist-font@1.1.0/fonts/geist-sans/Geist-Medium.woff2') format('woff2');
+        font-weight: 500;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'Geist';
+        src: url('https://cdn.jsdelivr.net/npm/geist-font@1.1.0/fonts/geist-sans/Geist-SemiBold.woff2') format('woff2');
+        font-weight: 600;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'Geist';
+        src: url('https://cdn.jsdelivr.net/npm/geist-font@1.1.0/fonts/geist-sans/Geist-Bold.woff2') format('woff2');
+        font-weight: 700;
+        font-display: swap;
+      }
+      .material-symbols-outlined {
+        font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        vertical-align: middle;
+      }
+      /* Custom scrollbar */
+      ::-webkit-scrollbar { width: 6px; }
+      ::-webkit-scrollbar-track { background: transparent; }
+      ::-webkit-scrollbar-thumb { background: #c5c9d6; border-radius: 3px; }
+      ::-webkit-scrollbar-thumb:hover { background: #004ac6; }
+      html { scrollbar-width: thin; scrollbar-color: #c5c9d6 transparent; }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              surface: '#f8f9ff',
+              'surface-dim': '#cbdbf5',
+              'surface-bright': '#f8f9ff',
+              'surface-container-lowest': '#ffffff',
+              'surface-container-low': '#eff4ff',
+              'surface-container': '#e5eeff',
+              'surface-container-high': '#dce9ff',
+              'surface-container-highest': '#d3e4fe',
+              'on-surface': '#0b1c30',
+              'on-surface-variant': '#434655',
+              'inverse-surface': '#213145',
+              'inverse-on-surface': '#eaf1ff',
+              outline: '#737686',
+              'outline-variant': '#c3c6d7',
+              'surface-tint': '#0053db',
+              primary: '#004ac6',
+              'on-primary': '#ffffff',
+              'primary-container': '#2563eb',
+              'on-primary-container': '#eeefff',
+              'inverse-primary': '#b4c5ff',
+              secondary: '#565e74',
+              'on-secondary': '#ffffff',
+              'secondary-container': '#dae2fd',
+              'on-secondary-container': '#5c647a',
+              tertiary: '#943700',
+              'on-tertiary': '#ffffff',
+              'tertiary-container': '#bc4800',
+              'on-tertiary-container': '#ffede6',
+              error: '#ba1a1a',
+              'on-error': '#ffffff',
+              'error-container': '#ffdad6',
+              'on-error-container': '#93000a',
+              'primary-fixed': '#dbe1ff',
+              'primary-fixed-dim': '#b4c5ff',
+              'on-primary-fixed': '#00174b',
+              'on-primary-fixed-variant': '#003ea8',
+              'secondary-fixed': '#dae2fd',
+              'secondary-fixed-dim': '#bec6e0',
+              'on-secondary-fixed': '#131b2e',
+              'on-secondary-fixed-variant': '#3f465c',
+              'tertiary-fixed': '#ffdbcd',
+              'tertiary-fixed-dim': '#ffb596',
+              'on-tertiary-fixed': '#360f00',
+              'on-tertiary-fixed-variant': '#7d2d00',
+              background: '#f8f9ff',
+              'on-background': '#0b1c30',
+              'surface-variant': '#d3e4fe'
+            },
+            borderRadius: {
+              sm: '0.25rem',
+              DEFAULT: '0.5rem',
+              md: '0.75rem',
+              lg: '1rem',
+              xl: '1.5rem',
+              full: '9999px'
+            },
+            spacing: {
+              'base': '4px',
+              'gutter': '24px',
+              'margin-mobile': '16px',
+              'section-gap': '64px',
+              'container-max': '1200px'
+            },
+            fontFamily: {
+              sans: ['Geist', 'system-ui', 'sans-serif'],
+              mono: ['JetBrains Mono', 'monospace']
+            },
+            maxWidth: {
+              'container-max': '1200px'
+            }
+          }
+        }
+      }
+    </script>
+  </head>
+  <body class="bg-background text-on-background font-sans antialiased">
+    <!-- Navigation -->
+    <nav class="sticky top-0 z-50 bg-surface/80 backdrop-blur-xl border-b border-outline-variant">
+      <div class="max-w-container-max mx-auto px-gutter h-16 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+            <span class="material-symbols-outlined text-on-primary">smart_display</span>
+          </div>
+          <span class="font-semibold text-lg text-on-surface">Online Repeater</span>
+        </div>
+        <!-- Desktop Nav -->
+        <div class="hidden md:flex items-center gap-8">
+          <a href="/" class="text-sm font-medium transition-colors text-on-surface-variant hover:text-on-surface">Audio Repeater</a>
+          <a href="/video" class="text-sm font-medium transition-colors text-on-surface-variant hover:text-on-surface">Video Repeater</a>
+          <a href="/youtube" class="text-sm font-medium transition-colors text-on-surface-variant hover:text-on-surface">YouTube Looper</a>
+          <a href="/language-learning" class="text-sm font-medium transition-colors text-primary">Language Learning</a>
+          <a href="#faq" class="text-sm font-medium transition-colors text-on-surface-variant hover:text-on-surface">FAQ</a>
+        </div>
+        <!-- Mobile Menu Button -->
+        <button id="mobile-menu-btn" class="md:hidden p-2 rounded-lg hover:bg-surface-container transition-colors" aria-label="Menu">
+          <span class="material-symbols-outlined text-on-surface">menu</span>
+        </button>
+      </div>
+      <!-- Mobile Nav Dropdown -->
+      <div id="mobile-menu" class="hidden md:hidden border-t border-outline-variant bg-surface/95 backdrop-blur-xl">
+        <div class="px-gutter py-3 space-y-1">
+          <a href="/" class="block px-3 py-2 rounded-lg text-sm font-medium transition-colors text-on-surface-variant hover:text-on-surface hover:bg-surface-container">Audio Repeater</a>
+          <a href="/video" class="block px-3 py-2 rounded-lg text-sm font-medium transition-colors text-on-surface-variant hover:text-on-surface hover:bg-surface-container">Video Repeater</a>
+          <a href="/youtube" class="block px-3 py-2 rounded-lg text-sm font-medium transition-colors text-on-surface-variant hover:text-on-surface hover:bg-surface-container">YouTube Looper</a>
+          <a href="/language-learning" class="block px-3 py-2 rounded-lg text-sm font-medium transition-colors text-primary bg-surface-container">Language Learning</a>
+          <a href="#faq" class="block px-3 py-2 rounded-lg text-sm font-medium transition-colors text-on-surface-variant hover:text-on-surface hover:bg-surface-container">FAQ</a>
+        </div>
+      </div>
+    </nav>
+
+    <main class="max-w-[1200px] mx-auto px-6 py-10">
+      <!-- Hero Section -->
+      <header class="pt-12 pb-12 text-center">
+        <div class="inline-flex items-center gap-2 px-3 py-1 bg-surface-container-low border border-outline-variant rounded-full text-xs text-on-surface-variant mb-10">
+          <span class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
+          BROWSER-BASED · PRIVACY-FIRST · FREE
+        </div>
+        <h1 class="text-3xl md:text-4xl font-semibold text-on-surface mb-4 max-w-3xl mx-auto leading-tight tracking-tight">
+          Language Learning with Video · 精听英语视频学英语
+        </h1>
+        <p class="text-base text-on-surface-variant max-w-2xl mx-auto leading-relaxed">
+          用英语视频做精听训练：选出一句台词，反复循环直到听清每一个词，再跟读（shadowing）和听写（dictation）。Loop a single sentence of any English video until you hear every word — then shadow it and dictate it.
+        </p>
+        <div class="flex flex-wrap justify-center gap-3 mt-8">
+          <a href="/video" class="px-4 py-2 bg-primary-fixed hover:bg-primary-fixed-dim text-on-primary-fixed font-semibold rounded-lg transition-colors text-sm flex items-center gap-2">
+            <span class="material-symbols-outlined text-[18px]">upload</span>
+            Upload a video
+          </a>
+          <a href="/youtube" class="px-4 py-2 bg-surface-container-low border border-outline-variant rounded-lg text-sm font-medium text-secondary hover:bg-surface-container-high transition-colors flex items-center gap-2">
+            <span class="material-symbols-outlined text-[18px]">play_circle</span>
+            Loop a YouTube video
+          </a>
+        </div>
+      </header>
+
+      <!-- How to Practice -->
+      <section class="mb-20 mt-4">
+        <h2 class="text-2xl font-semibold text-on-surface mb-10 text-center">How to Practice 精听 (Intensive Listening)?</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 max-w-5xl mx-auto">
+          <div class="text-center space-y-5">
+            <div class="w-16 h-16 mx-auto bg-primary-fixed rounded-2xl flex items-center justify-center text-primary font-bold text-xl">1</div>
+            <h4 class="font-semibold text-on-surface text-lg">Choose a Video 选视频</h4>
+            <p class="text-sm text-on-surface-variant leading-relaxed">Upload an English video or loop a YouTube video. Pick a clip with clear speech — TED talks, vlogs, and lessons work great.</p>
+          </div>
+          <div class="text-center space-y-5">
+            <div class="w-16 h-16 mx-auto bg-primary-fixed rounded-2xl flex items-center justify-center text-primary font-bold text-xl">2</div>
+            <h4 class="font-semibold text-on-surface text-lg">Loop One Sentence 单句循环</h4>
+            <p class="text-sm text-on-surface-variant leading-relaxed">Set A/B loop points around a single sentence and repeat it infinitely. Slow it down to 0.5x if the words blur together.</p>
+          </div>
+          <div class="text-center space-y-5">
+            <div class="w-16 h-16 mx-auto bg-primary-fixed rounded-2xl flex items-center justify-center text-primary font-bold text-xl">3</div>
+            <h4 class="font-semibold text-on-surface text-lg">Shadow 跟读</h4>
+            <p class="text-sm text-on-surface-variant leading-relaxed">Listen once, then speak along with the loop. Copy the rhythm, stress, and intonation — not just the words.</p>
+          </div>
+          <div class="text-center space-y-5">
+            <div class="w-16 h-16 mx-auto bg-primary-fixed rounded-2xl flex items-center justify-center text-primary font-bold text-xl">4</div>
+            <h4 class="font-semibold text-on-surface text-lg">Dictate 听写</h4>
+            <p class="text-sm text-on-surface-variant leading-relaxed">Hide the subtitles and type exactly what you hear. Compare with the transcript to find the sounds you miss.</p>
+          </div>
+        </div>
+        <div class="max-w-3xl mx-auto mt-10">
+          <h2 class="text-2xl font-semibold text-on-surface mb-6 text-center">What Is 精听 (Intensive Listening)?</h2>
+          <p class="text-sm text-on-surface-variant leading-relaxed text-center">
+            精听 means “intensive listening”: instead of passively watching a whole video, you isolate one sentence at a time and repeat it until every sound is clear. Combined with bilingual subtitles (English + 中文), shadowing, and dictation, a short clip becomes a complete listening and speaking workout. Our repeater tools keep everything in your browser — your video never leaves your device.
+          </p>
+        </div>
+      </section>
+
+      <!-- Why Learn This Way -->
+      <section class="mb-20">
+        <h2 class="text-2xl font-semibold text-on-surface mb-10 text-center">Why Loop Sentences to Learn English?</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div class="p-6 bg-surface border border-outline-variant rounded-xl flex flex-col items-start gap-4 hover:border-primary transition-colors">
+            <div class="w-12 h-12 rounded-lg bg-surface-container-high flex items-center justify-center flex-shrink-0">
+              <span class="material-symbols-outlined text-primary">hearing</span>
+            </div>
+            <div>
+              <p class="font-medium text-on-surface mb-2">Hear Connected Speech</p>
+              <p class="text-sm text-on-surface-variant leading-relaxed">Real English blends words together. Repeating a sentence exposes reductions, linking, and weak forms you never noticed.</p>
+            </div>
+          </div>
+          <div class="p-6 bg-surface border border-outline-variant rounded-xl flex flex-col items-start gap-4 hover:border-primary transition-colors">
+            <div class="w-12 h-12 rounded-lg bg-surface-container-high flex items-center justify-center flex-shrink-0">
+              <span class="material-symbols-outlined text-primary">record_voice_over</span>
+            </div>
+            <div>
+              <p class="font-medium text-on-surface mb-2">Better Pronunciation</p>
+              <p class="text-sm text-on-surface-variant leading-relaxed">Shadowing a looped sentence trains your mouth to reproduce native rhythm and intonation automatically.</p>
+            </div>
+          </div>
+          <div class="p-6 bg-surface border border-outline-variant rounded-xl flex flex-col items-start gap-4 hover:border-primary transition-colors">
+            <div class="w-12 h-12 rounded-lg bg-surface-container-high flex items-center justify-center flex-shrink-0">
+              <span class="material-symbols-outlined text-primary">edit_note</span>
+            </div>
+            <div>
+              <p class="font-medium text-on-surface mb-2">Dictation Reveals Gaps</p>
+              <p class="text-sm text-on-surface-variant leading-relaxed">Writing down what you hear shows exactly which sounds and words you still mistake.</p>
+            </div>
+          </div>
+          <div class="p-6 bg-surface border border-outline-variant rounded-xl flex flex-col items-start gap-4 hover:border-primary transition-colors">
+            <div class="w-12 h-12 rounded-lg bg-surface-container-high flex items-center justify-center flex-shrink-0">
+              <span class="material-symbols-outlined text-primary">lock</span>
+            </div>
+            <div>
+              <p class="font-medium text-on-surface mb-2">Private & Browser-Based</p>
+              <p class="text-sm text-on-surface-variant leading-relaxed">Your videos and subtitles stay on your device. No upload to servers, no account, no download needed.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- FAQ -->
+      <section id="faq" class="max-w-3xl mx-auto mb-20">
+        <h2 class="text-2xl font-semibold text-on-surface mb-10 text-center">Frequently Asked Questions</h2>
+        <div class="space-y-4">
+          <div class="border border-outline-variant rounded-xl overflow-hidden">
+            <button class="faq-toggle w-full flex justify-between items-center p-4 text-left">
+              <span class="font-medium text-on-surface">Which tool should I use for 精听 practice?</span>
+              <span class="material-symbols-outlined text-on-surface-variant transition-transform">expand_more</span>
+            </button>
+            <div class="faq-content hidden px-4 pb-4 text-sm text-on-surface-variant border-t border-outline-variant pt-4">
+              For YouTube videos use our <a href="/youtube" class="text-primary hover:underline">YouTube Looper</a>. For your own video files use the <a href="/video" class="text-primary hover:underline">Video Repeater</a> — everything stays in your browser.
+            </div>
+          </div>
+          <div class="border border-outline-variant rounded-xl overflow-hidden">
+            <button class="faq-toggle w-full flex justify-between items-center p-4 text-left">
+              <span class="font-medium text-on-surface">How long should one sentence loop take?</span>
+              <span class="material-symbols-outlined text-on-surface-variant transition-transform">expand_more</span>
+            </button>
+            <div class="faq-content hidden px-4 pb-4 text-sm text-on-surface-variant border-t border-outline-variant pt-4">
+              Loop a sentence until you can hear every word clearly — usually 5–20 repeats. Then shadow it twice and dictate it once before moving to the next sentence.
+            </div>
+          </div>
+          <div class="border border-outline-variant rounded-xl overflow-hidden">
+            <button class="faq-toggle w-full flex justify-between items-center p-4 text-left">
+              <span class="font-medium text-on-surface">Can I slow down the audio for listening practice?</span>
+              <span class="material-symbols-outlined text-on-surface-variant transition-transform">expand_more</span>
+            </button>
+            <div class="faq-content hidden px-4 pb-4 text-sm text-on-surface-variant border-t border-outline-variant pt-4">
+              Yes. Both repeaters let you adjust playback speed (0.5x–2x). Start slow to catch individual sounds, then return to normal speed to train real-time listening.
+            </div>
+          </div>
+          <div class="border border-outline-variant rounded-xl overflow-hidden">
+            <button class="faq-toggle w-full flex justify-between items-center p-4 text-left">
+              <span class="font-medium text-on-surface">Is it free? Do my videos get uploaded anywhere?</span>
+              <span class="material-symbols-outlined text-on-surface-variant transition-transform">expand_more</span>
+            </button>
+            <div class="faq-content hidden px-4 pb-4 text-sm text-on-surface-variant border-t border-outline-variant pt-4">
+              Completely free, with no account required. Uploaded files are processed locally in your browser and are never sent to a server.
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="bg-surface border-t border-outline-variant">
+      <div class="max-w-container-max mx-auto px-gutter py-12">
+        <div class="flex flex-col md:flex-row justify-between items-center gap-4">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-primary">smart_display</span>
+            <span class="font-semibold text-on-surface">Online Repeater</span>
+            <span class="text-sm text-on-surface-variant">© 2026</span>
+          </div>
+          <div class="flex flex-wrap justify-center gap-6">
+            <a href="/" class="text-sm text-on-surface-variant hover:text-primary transition-colors">Audio Repeater</a>
+            <a href="/video" class="text-sm text-on-surface-variant hover:text-primary transition-colors">Video Repeater</a>
+            <a href="/youtube" class="text-sm text-on-surface-variant hover:text-primary transition-colors">YouTube Looper</a>
+            <a href="/language-learning" class="text-sm text-on-surface-variant hover:text-primary transition-colors">Language Learning</a>
+            <a href="/about" class="text-sm text-on-surface-variant hover:text-primary transition-colors">About</a>
+            <a href="/privacy" class="text-sm text-on-surface-variant hover:text-primary transition-colors">Privacy Policy</a>
+            <a href="/contact" class="text-sm text-on-surface-variant hover:text-primary transition-colors">Contact</a>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      // ===== Mobile Menu Toggle =====
+      const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+      const mobileMenu = document.getElementById('mobile-menu');
+      if (mobileMenuBtn && mobileMenu) {
+        mobileMenuBtn.addEventListener('click', () => {
+          mobileMenu.classList.toggle('hidden');
+        });
+        mobileMenu.querySelectorAll('a').forEach(link => {
+          link.addEventListener('click', () => {
+            mobileMenu.classList.add('hidden');
+          });
+        });
+      }
+
+      // FAQ toggle
+      document.querySelectorAll('.faq-toggle').forEach(toggle => {
+        toggle.addEventListener('click', () => {
+          const content = toggle.nextElementSibling;
+          const icon = toggle.querySelector('.material-symbols-outlined');
+          content.classList.toggle('hidden');
+          icon.style.transform = content.classList.contains('hidden') ? 'rotate(0deg)' : 'rotate(180deg)';
+        });
+      });
+    </script>
+  </body>
+</html>
