@@ -209,7 +209,7 @@ const VideoControlDeck = ({
                   }}
                   className={`flex-1 py-2 text-label-sm font-label-sm rounded-md transition-all ${
                     loopCount === option.value
-                      ? 'bg-white text-primary shadow-sm border border-outline-variant/10'
+                      ? 'bg-primary text-on-primary shadow-sm'
                       : 'text-on-surface-variant hover:text-on-surface'
                   }`}
                 >
@@ -232,7 +232,7 @@ const VideoControlDeck = ({
                   }}
                   className={`flex-1 min-w-[48px] py-2 text-label-sm font-label-sm rounded-md transition-all ${
                     speed === s
-                      ? 'bg-white text-primary shadow-sm border border-outline-variant/10'
+                      ? 'bg-primary text-on-primary shadow-sm'
                       : 'text-on-surface-variant hover:text-on-surface'
                   }`}
                 >

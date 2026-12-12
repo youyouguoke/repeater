@@ -4,13 +4,36 @@
 
 :root {
   color-scheme: light;
+  /* --- Unified palette (single source of truth, mirrors tailwind.config.js) --- */
+  --color-background: #f8f9ff;
+  --color-surface: #f8f9ff;
+  --color-surface-container-lowest: #fdfdff;
+  --color-surface-container-low: #eff4ff;
+  --color-surface-container: #e5eeff;
+  --color-on-background: #0b1c30;
+  --color-on-surface: #0b1c30;
+  --color-on-surface-variant: #434655;
+  --color-outline: #737686;
+  --color-outline-variant: #c3c6d7;
+  --color-primary: #004ac6;
+  --color-primary-container: #2563eb;
+  --font-sans: 'Geist', 'Roboto', system-ui, sans-serif;
+  --font-display: 'Geist', 'Roboto', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+/* --- Base type treatment --- */
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+  color: var(--color-on-surface);
 }
 
 body {
   margin: 0;
-  background-color: #f8f9ff;
-  color: #1a1a2e;
-  font-family: 'Geist', 'Roboto', system-ui, sans-serif;
+  background-color: var(--color-background);
+  color: var(--color-on-background);
+  font-family: var(--font-sans);
   overflow-y: auto;
   overflow-x: hidden;
   -webkit-tap-highlight-color: transparent;
@@ -60,6 +83,35 @@ html {
 
 .neon-glow {
   filter: drop-shadow(0 0 8px rgba(139,92,246,0.6)) drop-shadow(0 0 16px rgba(96,165,250,0.5));
+}
+
+/* --- Signature element: subtle waveform texture ---
+/* A faint, non-interactive repeating-bars motif (an audio waveform) that can
+/* sit behind any section. It is purely decorative, fixed to the background
+/* layer, and subtle enough to never compete with the tool on the first screen. */
+.signature-bg {
+  position: relative;
+  background-color: var(--color-surface);
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(0, 74, 198, 0.05) 0px,
+    rgba(0, 74, 198, 0.05) 3px,
+    transparent 3px,
+    transparent 14px
+  );
+}
+
+/* Softer variant for large hero/section areas: waveform bars fading out
+/* toward the center so content stays readable. */
+.signature-fade {
+  background-image: repeating-linear-gradient(
+      90deg,
+      rgba(0, 74, 198, 0.06) 0px,
+      rgba(0, 74, 198, 0.06) 3px,
+      transparent 3px,
+      transparent 18px
+    ),
+    linear-gradient(180deg, rgba(248, 249, 255, 0) 0%, var(--color-surface) 85%);
 }
 
 /* --- WaveSurfer Mobile Touch Fix --- */
