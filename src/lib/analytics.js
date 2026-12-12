@@ -55,18 +55,35 @@ function storeEvent(entry) {
  * @param {string} eventName - 事件名称（使用小写+下划线）
  * @param {Object} props - 可选的事件属性
  */
-export function trackEvent(eventName, props = {}) {
+export function trackEvent(eventName, pathOrProps, maybeProps) {
   if (typeof window === 'undefined') return;
+  // 兼容两种调用：trackEvent(name, path, props) 与 trackEvent(name, props)
+  const path = typeof pathOrProps === 'string' ? pathOrProps : getCurrentPath();
+  const props = (typeof pathOrProps === 'string' ? maybeProps : pathOrProps) || {};
   // 站内留存（无论是否有外部统计后端，都先记录，保证漏斗可读）
   storeEvent({
     name: eventName,
     props,
-    path: getCurrentPath(),
+    path,
     timestamp: new Date().toISOString(),
   });
   // 外部统计后端（如已配置 Plausible）
   if (window.plausible) {
     window.plausible(eventName, { props });
+  }
+  // 站内事件留存：POST 到站点 Worker 的 /api/_site/events（fetch keepalive，取消响应体保证网络空闲）
+  try {
+    const body = JSON.stringify({ name: eventName, path, props });
+    fetch('/api/_site/events', {
+      method: 'POST',
+      body,
+      keepalive: true,
+      headers: { 'Content-Type': 'application/json' },
+    })
+      .then((r) => r.body?.cancel())
+      .catch(() => {});
+  } catch {
+    // 上报失败不影响页面功能
   }
 }
 
@@ -194,6 +211,8 @@ export function clearRecordedEvents() {
 // 预定义的事件名称常量
 export const EVENTS = {
   FILE_UPLOAD: 'file_upload',
+  LOOP_START: 'loop_start',
+  LOOP_STOP: 'loop_stop',
   PLAY_CLICK: 'play_click',
   PAUSE_CLICK: 'pause_click',
   LOOP_SET_START: 'loop_set_start',

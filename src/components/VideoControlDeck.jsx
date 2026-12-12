@@ -146,7 +146,10 @@ const VideoControlDeck = ({
               <RotateCcw className="w-5 h-5" />
             </button>
             <button
-              onClick={onLoopPlay}
+              onClick={() => {
+                trackEvent(isPlaying ? EVENTS.LOOP_STOP : EVENTS.LOOP_START);
+                onLoopPlay();
+              }}
               className={`w-16 h-16 rounded-full flex items-center justify-center shadow-md transition-all active:scale-95 ${
                 isPlaying
                   ? 'bg-primary text-on-primary hover:opacity-90'
