@@ -235,12 +235,6 @@ function App() {
               Audio Repeater
             </button>
             <a 
-              href="/language-learning"
-              className="text-sm font-medium transition-colors text-on-surface-variant hover:text-on-surface"
-            >
-              Language Learning
-            </a>
-            <a 
               href="/video"
               className="text-sm font-medium transition-colors text-on-surface-variant hover:text-on-surface"
             >
@@ -251,6 +245,12 @@ function App() {
               className="text-sm font-medium transition-colors text-on-surface-variant hover:text-on-surface"
             >
               YouTube Looper
+            </a>
+            <a 
+              href="/language-learning"
+              className="text-sm font-medium transition-colors text-on-surface-variant hover:text-on-surface"
+            >
+              Language Learning
             </a>
             <button 
               onClick={() => scrollToSection('faq')}
@@ -279,13 +279,6 @@ function App() {
                 Audio Repeater
               </button>
               <a 
-                href="/language-learning"
-                onClick={() => setMobileMenuOpen(false)}
-                className="block px-3 py-2 rounded-lg text-sm font-medium transition-colors text-on-surface-variant hover:text-on-surface hover:bg-surface-container"
-              >
-                Language Learning
-              </a>
-              <a 
                 href="/video"
                 onClick={() => setMobileMenuOpen(false)}
                 className="block px-3 py-2 rounded-lg text-sm font-medium transition-colors text-on-surface-variant hover:text-on-surface hover:bg-surface-container"
@@ -298,6 +291,13 @@ function App() {
                 className="block px-3 py-2 rounded-lg text-sm font-medium transition-colors text-on-surface-variant hover:text-on-surface hover:bg-surface-container"
               >
                 YouTube Looper
+              </a>
+              <a 
+                href="/language-learning"
+                onClick={() => setMobileMenuOpen(false)}
+                className="block px-3 py-2 rounded-lg text-sm font-medium transition-colors text-on-surface-variant hover:text-on-surface hover:bg-surface-container"
+              >
+                Language Learning
               </a>
               <button 
                 onClick={() => { scrollToSection('faq'); setMobileMenuOpen(false); }}
