@@ -271,7 +271,7 @@ function VideoRepeater() {
 
       <main className="max-w-max-width mx-auto px-gutter py-xl">
         {/* Hero Section */}
-        <section className="text-center mb-xl">
+        <section className="text-center mb-xl signature-fade rounded-xl px-md py-sm">
           <div className="inline-flex items-center gap-2 bg-primary-container/10 border border-primary-container/20 px-3 py-1 rounded-full mb-md">
             <span className="w-1.5 h-1.5 bg-primary-container rounded-full animate-pulse"></span>
             <span className="text-[11px] font-bold tracking-wider text-primary uppercase">No Upload to Servers · Browser-Based · Free</span>

@@ -240,7 +240,7 @@ function LanguageLearning() {
 
       <main className="max-w-max-width mx-auto px-gutter pt-lg pb-xl">
         {/* Compact hero: one line of explanation */}
-        <section className="mb-md">
+        <section className="mb-md signature-fade rounded-xl px-md py-sm">
           <div className="flex items-center gap-2 mb-xs">
             <span className="inline-flex items-center gap-1.5 bg-primary-container/10 border border-primary-container/20 px-3 py-1 rounded-full text-[11px] font-bold tracking-wider text-primary uppercase">
               <Languages className="w-3.5 h-3.5" />
@@ -364,7 +364,7 @@ function LanguageLearning() {
                   <p className="font-label-md text-label-md text-on-surface flex items-center gap-1.5">
                     <Mic className="w-4 h-4 text-primary" />
                     Subtitles
-n                  </p>
+                  </p>
                   <select
                     value={subtitleMode}
                     onChange={(e) => setSubtitleMode(e.target.value)}
@@ -393,7 +393,8 @@ n                  </p>
                     />
                   </>
                 ) : (
-                  <>\n                    <ul className="space-y-xs max-h-56 overflow-y-auto">
+                  <>
+                    <ul className="space-y-xs max-h-56 overflow-y-auto">
                       {subtitleRows.map((row, i) => {
                         const [english, chinese] = row.split('/').map((part) => part.trim());
                         return (
