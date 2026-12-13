@@ -1,13 +1,13 @@
 import { useEffect } from 'react';
+import { fetchAnalyticsTags } from '../lib/site-config';
 
 // Production-only analytics tags, read at runtime from the site's own
 // settings (the Worker's /api/_site/settings route, backed by D1). This
-// component renders nothing: in an effect gated on the production build it
-// fetches analyticsTags and, only when configured, appends each vendor's
+// component renders nothing: in one effect gated on the production build it
+// reads analyticsTags and, only when configured, appends each vendor's
 // script to document.head with document.createElement('script'). The vendor
-// bootstraps below are ordinary code, never script text.
-
-const SETTINGS_ENDPOINT = '/api/_site/settings';
+// bootstraps below are ordinary code, never script text. Cloudflare's own
+// injected beacon is Cloudflare's business and is never removed here.
 
 function appendScript(attrs) {
   const s = document.createElement('script');
@@ -65,12 +65,9 @@ function AnalyticsTags() {
     if (!import.meta.env.PROD) return;
     let cancelled = false;
 
-    fetch(SETTINGS_ENDPOINT)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (cancelled || !data) return;
-        const tags = data.analyticsTags;
-        if (tags && typeof tags === 'object') loadTags(tags);
+    fetchAnalyticsTags()
+      .then((analyticsTags) => {
+        if (!cancelled && analyticsTags) loadTags(analyticsTags);
       })
       .catch(() => {
         // Analytics must never break the page.
