@@ -27,9 +27,12 @@ function App() {
   const lastPauseTimeRef = useRef(0);
   const prevIsPlayingRef = useRef(isPlaying);
 
-  // 三步漏斗 · 第一步：来访（首页 / 挂载时记录 page_view）
+  // 三步漏斗 · 第一步：来访。page_view 随路由位置：挂载时一次，之后每次导航。
   useEffect(() => {
-    trackPageview('/');
+    const report = () => trackPageview(window.location.pathname);
+    report();
+    window.addEventListener('popstate', report);
+    return () => window.removeEventListener('popstate', report);
   }, []);
 
   useEffect(() => {

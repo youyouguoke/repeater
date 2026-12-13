@@ -18,6 +18,9 @@ export const EVENTS = {
   SPEED_CHANGE: 'speed_change',
   VIDEO_FRAME_STEP: 'video_frame_step',
   VIDEO_QUICK_LOOP: 'video_quick_loop',
+  LOOP_START: 'loop_start',
+  LOOP_STOP: 'loop_stop',
+  VIDEO_LOAD: 'video_load',
 };
 
 // Three-step funnel: visit -> use the tool -> get a result.
@@ -48,10 +51,6 @@ function currentPath() {
 function send(body) {
   try {
     const payload = JSON.stringify(body);
-    if (navigator.sendBeacon) {
-      navigator.sendBeacon(ENDPOINT, new Blob([payload], { type: 'application/json' }));
-      return;
-    }
     fetch(ENDPOINT, {
       method: 'POST',
       body: payload,
@@ -65,13 +64,21 @@ function send(body) {
   }
 }
 
-/** Report a named event with a few short props. */
-export function trackEvent(name, props = {}) {
+/**
+ * The one helper: report a named event with its path and a few short props.
+ * Accepts trackEvent(name, path, props) and the older trackEvent(name, props).
+ */
+export function trackEvent(name, path, props = {}) {
   try {
+    if (path && typeof path === 'object') {
+      props = path;
+      path = undefined;
+    }
     const at = new Date().toISOString();
+    const p = path || currentPath();
     window.__shipsiteEvents = window.__shipsiteEvents || [];
-    window.__shipsiteEvents.push({ name, path: currentPath(), at });
-    send({ name, path: currentPath(), props, at });
+    window.__shipsiteEvents.push({ name, path: p, at });
+    send({ name, path: p, props, at });
   } catch {
     // ignore
   }
