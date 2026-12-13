@@ -15,6 +15,36 @@ function hexId(prefix) {
   return prefix + hex
 }
 
+// Content-Security-Policy for the served pages: the SPA's own scripts plus the
+// owner's analytics vendors (Plausible, Microsoft Clarity, Google Tag Manager,
+// Cloudflare Web Analytics) and their reporting hosts.
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' https://www.googletagmanager.com https://www.clarity.ms https://static.cloudflareinsights.com https://plausible.shipsolo.io",
+  "connect-src 'self' https://plausible.shipsolo.io https://www.google-analytics.com https://www.clarity.ms https://cloudflareinsights.com",
+].join('; ')
+
+async function handleSettings(request, env) {
+  if (request.method !== 'GET') {
+    return json(405, { error: 'method_not_allowed' })
+  }
+  // No D1 bound: degrade gracefully instead of throwing.
+  if (!env || !env.DB) {
+    return json(503, { error: 'settings_unavailable' })
+  }
+  try {
+    const row = await env.DB.prepare('SELECT value FROM site_settings WHERE key = ?')
+      .bind('analyticsTags')
+      .first()
+    if (!row || typeof row.value !== 'string') {
+      return json(200, { analyticsTags: null })
+    }
+    return json(200, { analyticsTags: JSON.parse(row.value) })
+  } catch {
+    return json(503, { error: 'settings_unavailable' })
+  }
+}
+
 function json(status, body) {
   return new Response(JSON.stringify(body), {
     status,
@@ -86,7 +116,21 @@ export default {
         return json(503, { error: 'events_unavailable' })
       }
     }
-    // Everything else: the static SPA assets.
-    return env.ASSETS.fetch(request)
+    if (url.pathname === '/api/_site/settings') {
+      try {
+        return await handleSettings(request, env)
+      } catch {
+        return json(503, { error: 'settings_unavailable' })
+      }
+    }
+    // Everything else: the static SPA assets, with the analytics CSP.
+    const response = await env.ASSETS.fetch(request)
+    const headers = new Headers(response.headers)
+    headers.set('Content-Security-Policy', CSP)
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    })
   },
 }
