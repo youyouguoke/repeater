@@ -2,32 +2,25 @@
 //
 // analyticsTags lists the third-party analytics scripts loaded on the
 // production build only (see components/AnalyticsTags.jsx). Preview builds
-// never load them.
+// never load them. Shipsite keeps these ids current from the owner's
+// settings, so an id change needs no code change.
 
 export const siteConfig = {
   name: 'Online Repeater',
   url: 'https://repeater.online',
   analyticsTags: {
     // Google Analytics 4 (gtag.js)
-    ga4: {
-      id: 'G-XXXXXXXXXX',
-    },
+    ga4: 'G-9QL6RZ2NJD',
     // Microsoft Clarity
-    clarity: {
-      id: 'XXXXXXXXXX',
-    },
+    clarity: 'zr7l5mnha8',
     // Google Tag Manager
-    gtm: {
-      id: 'GTM-XXXXXXX',
-    },
+    gtm: 'GTM-M3W8J8H6',
     // Cloudflare Web Analytics
-    cloudflare: {
-      token: 'XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX',
-    },
-    // Plausible (self-hosted / cloud)
+    cloudflare: '96fc737e454d43ca96d404cd5b096224',
+    // Plausible (self-hosted)
     plausible: {
+      src: 'https://plausible.shipsolo.io/js/script.js',
       domain: 'repeater.online',
-      src: 'https://plausible.io/js/script.js',
     },
   },
 };
