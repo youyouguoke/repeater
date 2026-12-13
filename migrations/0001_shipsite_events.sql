@@ -1,8 +1,8 @@
 -- shipsite_events: the site's own event table for POST /api/_site/events.
--- NOTE: no D1 database is currently bound (wrangler.jsonc has no d1_databases);
--- the Worker answers 503 events_unavailable until one exists. Keep this file
--- and apply it with `wrangler d1 migrations apply <database>` once a database
--- is created and bound as DB.
+-- wrangler.jsonc binds this table's database as DB (production and preview).
+-- Apply with `wrangler d1 migrations apply repeater-events --remote` (and
+-- `--env preview` for the preview database) after the owner fills in the
+-- real database_id values.
 
 CREATE TABLE IF NOT EXISTS shipsite_events (
   id TEXT PRIMARY KEY,

@@ -1,8 +1,8 @@
 // Cloudflare Worker: serves the SPA assets and the site's event endpoint.
-// This repository binds no D1 database (wrangler.jsonc has no d1_databases),
-// so POST /api/_site/events answers 503 events_unavailable until one exists.
-// It must never throw on a missing binding, and every other request falls
-// through to the static assets with SPA fallback.
+// The events table shipsite_events lives in the D1 database bound as DB
+// (wrangler.jsonc d1_databases, migrated by migrations/0001_shipsite_events.sql).
+// The route must never throw on a missing binding (503 instead), and every
+// other request falls through to the static assets with SPA fallback.
 
 const NAME_RE = /^[a-z][a-z0-9_]{1,39}$/
 // Names only the Worker's own payment code may write.

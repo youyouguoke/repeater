@@ -12,5 +12,26 @@
   },
   "compatibility_flags": [
     "nodejs_compat"
-  ]
+  ],
+  // The site's event table (shipsite_events, see migrations/0001_shipsite_events.sql).
+  // TODO(owner): replace database_id with the real D1 database id, then run
+  // `wrangler d1 migrations apply repeater-events --remote` (and --env preview).
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "repeater-events",
+      "database_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ],
+  "env": {
+    "preview": {
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "repeater-events-preview",
+          "database_id": "00000000-0000-0000-0000-000000000000"
+        }
+      ]
+    }
+  }
 }
