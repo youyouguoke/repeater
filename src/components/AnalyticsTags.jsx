@@ -1,76 +1,66 @@
-import React from 'react';
+import { useEffect } from 'react';
 import siteConfig from '../lib/site-config';
 
+function appendScript(attrs) {
+  const s = document.createElement('script');
+  Object.entries(attrs).forEach(([key, value]) => {
+    if (value === undefined || value === null || value === false) return;
+    s.setAttribute(key, value === true ? '' : String(value));
+  });
+  document.head.appendChild(s);
+  return s;
+}
+
 /**
- * Renders the third-party analytics tags from siteConfig.analyticsTags.
- * Mounted once, on production builds only (import.meta.env.PROD).
+ * Loads the third-party analytics tags from siteConfig.analyticsTags.
+ * Renders nothing; appends the vendor scripts to document.head in an
+ * effect, on the production build only (import.meta.env.PROD). Preview
+ * and dev builds never load them. Each tag only when its key exists.
  */
 function AnalyticsTags() {
-  const { ga4, clarity, gtm, cloudflare, plausible } = siteConfig.analyticsTags;
+  useEffect(() => {
+    if (!import.meta.env.PROD) return;
+    const { ga4, clarity, gtm, cloudflare, plausible } = siteConfig.analyticsTags || {};
 
-  const ga4Inline = `
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    window.gtag = gtag;
-    gtag('js', new Date());
-    gtag('config', '${ga4.id}');
-  `;
+    if (ga4) {
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function () { window.dataLayer.push(arguments); };
+      window.gtag('js', new Date());
+      window.gtag('config', ga4);
+      appendScript({ src: `https://www.googletagmanager.com/gtag/js?id=${ga4}`, async: true });
+    }
 
-  const gtmInline = `
-    (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-    })(window,document,'script','dataLayer','${gtm.id}');
-  `;
+    if (clarity) {
+      window.clarity = window.clarity || function () {
+        (window.clarity.q = window.clarity.q || []).push(arguments);
+      };
+      appendScript({ src: `https://www.clarity.ms/tag/${clarity}`, async: true });
+    }
 
-  const clarityInline = `
-    (function(c,l,a,r,i,t,y){
-    c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-    t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-    y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-    })(window, document, "clarity", "script", "${clarity.id}");
-  `;
+    if (gtm) {
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
+      appendScript({ src: `https://www.googletagmanager.com/gtm.js?id=${gtm}`, async: true });
+    }
 
-  return (
-    <>
-      {/* Google Analytics 4 */}
-      <script
-        async
-        src={`https://www.googletagmanager.com/gtag/js?id=${ga4.id}`}
-      />
-      <script dangerouslySetInnerHTML={{ __html: ga4Inline }} />
+    if (cloudflare) {
+      appendScript({
+        src: 'https://static.cloudflareinsights.com/beacon.min.js',
+        defer: true,
+        'data-cf-beacon': JSON.stringify({ token: cloudflare }),
+      });
+    }
 
-      {/* Google Tag Manager */}
-      <script dangerouslySetInnerHTML={{ __html: gtmInline }} />
-      <noscript>
-        <iframe
-          src={`https://www.googletagmanager.com/ns.html?id=${gtm.id}`}
-          height="0"
-          width="0"
-          style={{ display: 'none', visibility: 'hidden' }}
-          title="gtm"
-        />
-      </noscript>
+    if (plausible && plausible.src) {
+      appendScript({
+        src: plausible.src,
+        defer: true,
+        'data-domain': plausible.domain,
+      });
+    }
+  }, []);
 
-      {/* Microsoft Clarity */}
-      <script dangerouslySetInnerHTML={{ __html: clarityInline }} />
-
-      {/* Cloudflare Web Analytics */}
-      <script
-        defer
-        src={`https://static.cloudflareinsights.com/beacon.min.js`}
-        data-cf-beacon={JSON.stringify({ token: cloudflare.token })}
-      />
-
-      {/* Plausible */}
-      <script
-        defer
-        data-domain={plausible.domain}
-        src={plausible.src}
-      />
-    </>
-  );
+  return null;
 }
 
 export default AnalyticsTags;
