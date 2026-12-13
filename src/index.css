@@ -17,8 +17,8 @@
   --color-outline-variant: #c3c6d7;
   --color-primary: #004ac6;
   --color-primary-container: #2563eb;
-  --font-sans: 'Geist', 'Roboto', system-ui, sans-serif;
-  --font-display: 'Geist', 'Roboto', system-ui, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 }
 
