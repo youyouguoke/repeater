@@ -1,5 +1,5 @@
 import React from 'react';
-import { Music, Play, FileAudio, Headphones, Mic, ShieldCheck, ArrowUp } from 'lucide-react';
+import { Music, Play, FileAudio, Headphones, Mic, ShieldCheck, ArrowUp, Youtube, Video } from 'lucide-react';
 
 const stepCards = [
   {
@@ -29,6 +29,18 @@ const faqs = [
     q: 'Is the tool free?',
     a: 'Yes, the core looping features are free to use. If you need more, paid plan details are shown below.',
   },
+  {
+    q: 'What is a repeater?',
+    a: 'A repeater is a tool that plays a chosen section of a file over and over. On this site, the audio repeater loops passages of MP3, WAV and other audio files, while the video repeater and YouTube looper do the same for video clips — all with precise A/B loop points.',
+  },
+  {
+    q: 'Can I use the repeater for video as well as audio?',
+    a: 'Yes. Use the audio repeater above for MP3, WAV, M4A, AAC and OGG files, or open the video repeater for MP4, WebM, MOV and M4V clips. Both work the same way: set A, set B, and the section repeats.',
+  },
+  {
+    q: 'Does the repeater work without installing anything?',
+    a: 'Yes. The repeater runs entirely in your browser — nothing to download or install, no account needed, and every file is processed locally on your device.',
+  },
 ];
 
 export default function LandingSections() {
@@ -49,6 +61,72 @@ export default function LandingSections() {
             Our free <strong>audio looper</strong> works right in this page — no install, no upload.
           </p>
         </div>
+      </section>
+
+      {/* repeater 是什么：一句话定义 */}
+      <section className="mb-xl">
+        <div className="max-w-3xl mx-auto text-center">
+          <h2 className="font-headline-md text-headline-md text-on-surface mb-md">What is a repeater?</h2>
+          <p className="text-body-lg text-on-surface-variant">
+            On this site, a <strong>repeater</strong> is a browser tool that plays the section of an audio or video file you choose over and over —
+            the <strong>audio repeater</strong> above loops music, speech and dictation files, and our <strong>video repeater</strong> does the same for video clips.
+          </p>
+        </div>
+      </section>
+
+      {/* 实际例子：20 秒片段循环 3 次 */}
+      <section className="mb-xl">
+        <h2 className="font-headline-md text-headline-md text-on-surface mb-lg text-center">A worked example: a 20-second clip looped 3 times</h2>
+        <div className="max-w-3xl mx-auto p-md bg-surface border border-outline-variant rounded-xl flex items-start gap-md">
+          <div className="w-12 h-12 rounded-lg bg-surface-container-high flex items-center justify-center flex-shrink-0">
+            <Play className="w-6 h-6 text-primary" />
+          </div>
+          <div>
+            <p className="font-label-md text-label-md text-on-surface mb-xs">How a 20-second loop works in practice</p>
+            <p className="text-body-md text-on-surface-variant">
+              Suppose a guitar phrase in your track runs from 00:31.5 to 00:51.5 — exactly 20 seconds. Load the file, set marker A at 00:31.5
+              and marker B at 00:51.5, choose a loop count of 3, and press play. The repeater plays those 20 seconds, jumps back to A, and
+              plays the phrase again — three times in total, 60 seconds of seamless practice — then stops. Want it slower? Drop the speed to 0.75x
+              and run the same 20-second loop 3 more times without changing the pitch.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* 三种用法入口：音频 / YouTube / 视频 */}
+      <section className="mb-xl">
+        <h2 className="font-headline-md text-headline-md text-on-surface mb-lg text-center">One repeater, three ways to loop</h2>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-md">
+          <a href="#tool" className="p-md bg-surface border border-outline-variant rounded-xl flex items-start gap-md hover:border-primary-container transition-colors">
+            <div className="w-12 h-12 rounded-lg bg-surface-container-high flex items-center justify-center flex-shrink-0">
+              <Music className="w-6 h-6 text-primary" />
+            </div>
+            <div>
+              <p className="font-label-md text-label-md text-on-surface mb-xs">Audio repeater</p>
+              <p className="text-body-md text-on-surface-variant">Loop any section of an MP3, WAV or other audio file right here on this page — for music practice, dictation and language learning.</p>
+            </div>
+          </a>
+          <a href="/youtube" className="p-md bg-surface border border-outline-variant rounded-xl flex items-start gap-md hover:border-primary-container transition-colors">
+            <div className="w-12 h-12 rounded-lg bg-surface-container-high flex items-center justify-center flex-shrink-0">
+              <Youtube className="w-6 h-6 text-primary" />
+            </div>
+            <div>
+              <p className="font-label-md text-label-md text-on-surface mb-xs">YouTube looper</p>
+              <p className="text-body-md text-on-surface-variant">Paste a YouTube link and repeat any part of the video — lectures, solos, choreography — without installing an extension.</p>
+            </div>
+          </a>
+          <a href="/video" className="p-md bg-surface border border-outline-variant rounded-xl flex items-start gap-md hover:border-primary-container transition-colors">
+            <div className="w-12 h-12 rounded-lg bg-surface-container-high flex items-center justify-center flex-shrink-0">
+              <Video className="w-6 h-6 text-primary" />
+            </div>
+            <div>
+              <p className="font-label-md text-label-md text-on-surface mb-xs">Video repeater</p>
+              <p className="text-body-md text-on-surface-variant">Load an MP4 or WebM clip and loop any section — dance steps, sports moves, tutorial demos — with frame-by-frame control.</p>
+            </div>
+          </a>
+        </div>\        <p className="text-center mt-md text-body-md text-on-surface-variant">
+          Every repeater on this site is <strong>free</strong>, needs <strong>no install or account</strong>, and processes your files <strong>locally in the browser</strong> — nothing is uploaded to a server.
+        </p>
       </section>
 
       {/* 三步循环一段音频 */}
