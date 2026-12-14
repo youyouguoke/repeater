@@ -24,9 +24,9 @@
     </script>
 
     <!-- SEO Meta Tags -->
-    <title>Language Learning with Video — 精听英语视频学英语 | Online Repeater</title>
-    <meta name="description" content="精听英语视频学英语：Loop sentences of any English video, adjust speed and repeats, and practice with bilingual subtitles, shadowing and dictation. Free, browser-based, no download." />
-    <meta name="keywords" content="language learning video, intensive listening, 精听英语, 英语精听, loop english video, learn english with video, shadowing practice, dictation practice, english listening practice" />
+    <title>Language Learning with Video — Intensive Listening Practice | Online Repeater</title>
+    <meta name="description" content="Learn English with intensive listening: Loop sentences of any English video, adjust speed and repeats, and practice with bilingual subtitles, shadowing and dictation. Free, browser-based, no download." />
+    <meta name="keywords" content="language learning video, intensive listening, loop english video, learn english with video, shadowing practice, dictation practice, english listening practice" />
     <link rel="canonical" href="https://repeater.online/language-learning" />
     <link rel="stylesheet" href="/identity.css" />
     <link rel="stylesheet" href="/static-pages.css" />
@@ -34,15 +34,15 @@
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://repeater.online/language-learning" />
-    <meta property="og:title" content="Language Learning with Video — 精听英语视频学英语 | Online Repeater" />
-    <meta property="og:description" content="精听英语视频学英语：Loop sentences of any English video, adjust speed and repeats, and practice with bilingual subtitles, shadowing and dictation. Free, browser-based, no download." />
+    <meta property="og:title" content="Language Learning with Video — Intensive Listening Practice | Online Repeater" />
+    <meta property="og:description" content="Learn English with intensive listening: Loop sentences of any English video, adjust speed and repeats, and practice with bilingual subtitles, shadowing and dictation. Free, browser-based, no download." />
     <meta property="og:site_name" content="Online Repeater" />
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:url" content="https://repeater.online/language-learning" />
-    <meta name="twitter:title" content="Language Learning with Video — 精听英语视频学英语 | Online Repeater" />
-    <meta name="twitter:description" content="精听英语视频学英语：Loop sentences of any English video, adjust speed and repeats, and practice with bilingual subtitles, shadowing and dictation." />
+    <meta name="twitter:title" content="Language Learning with Video — Intensive Listening Practice | Online Repeater" />
+    <meta name="twitter:description" content="Learn English with intensive listening: Loop sentences of any English video, adjust speed and repeats, and practice with bilingual subtitles, shadowing and dictation." />
 
     <!-- Structured Data / Schema.org - WebSite -->
     <script type="application/ld+json">
@@ -144,10 +144,10 @@
           BROWSER-BASED · PRIVACY-FIRST · FREE
         </div>
         <h1 class="text-3xl md:text-4xl font-semibold text-on-surface mb-3 max-w-3xl mx-auto leading-tight tracking-tight">
-          Language Learning with Video · 精听英语视频学英语
+          Language Learning with Video · Intensive Listening
         </h1>
         <p class="text-base text-on-surface-variant max-w-2xl mx-auto leading-relaxed">
-          用英语视频做精听训练：选出一句台词，反复循环直到听清每一个词，再跟读（shadowing）和听写（dictation）。Loop a single sentence of any English video until you hear every word — then shadow it and dictate it.
+          Practice intensive listening with English videos: pick a single line, loop it until you hear every word, then shadow it and dictate it. Loop a single sentence of any English video until you hear every word — then shadow it and dictate it.
         </p>
       </header>
 
@@ -303,7 +303,7 @@
             <!-- Sentence list -->
             <div class="bg-surface-container-low border border-outline-variant rounded-xl p-3 space-y-2">
               <div class="flex items-center justify-between">
-                <p class="text-xs font-semibold text-on-surface">Sentences 句子列表</p>
+                <p class="text-xs font-semibold text-on-surface">Sentences</p>
                 <button id="add-sentence-btn" class="px-2.5 py-1.5 bg-primary text-on-primary rounded-lg text-[10px] font-semibold hover:opacity-90 transition-opacity flex items-center gap-1">
                   <span class="material-symbols-outlined text-[13px]">add</span>
                   Add current A–B
@@ -318,7 +318,7 @@
             <div class="space-y-2">
               <div class="bg-surface-container-low border border-outline-variant rounded-xl p-3 space-y-2">
                 <div class="flex items-center justify-between">
-                  <p class="text-xs font-semibold text-on-surface">Subtitles 字幕</p>
+                  <p class="text-xs font-semibold text-on-surface">Subtitles</p>
                   <button id="toggle-subs-btn" class="px-2.5 py-1.5 bg-surface-container-high border border-outline-variant rounded-lg text-[10px] font-medium hover:bg-surface-container transition-colors flex items-center gap-1">
                     <span class="material-symbols-outlined text-[13px]">visibility</span>
                     <span id="toggle-subs-label">Hide subtitles</span>
@@ -326,11 +326,11 @@
                 </div>
                 <div class="space-y-1.5">
                   <input id="sub-en-input" type="text" placeholder="English sentence (current sentence)" class="w-full bg-white rounded-lg px-2.5 py-1.5 text-xs text-on-surface outline-none border border-outline-variant focus:border-primary" />
-                  <input id="sub-zh-input" type="text" placeholder="中文翻译" class="w-full bg-white rounded-lg px-2.5 py-1.5 text-xs text-on-surface outline-none border border-outline-variant focus:border-primary" />
+                  <input id="sub-zh-input" type="text" placeholder="Translation (optional)" class="w-full bg-white rounded-lg px-2.5 py-1.5 text-xs text-on-surface outline-none border border-outline-variant focus:border-primary" />
                 </div>
               </div>
               <div class="bg-surface-container-low border border-outline-variant rounded-xl p-3 space-y-2">
-                <p class="text-xs font-semibold text-on-surface">Shadowing 跟读</p>
+                <p class="text-xs font-semibold text-on-surface">Shadowing</p>
                 <p id="shadow-text" class="text-xs text-on-surface-variant leading-relaxed">Pick a sentence on the left, listen once, then speak along with the loop.</p>
                 <button id="shadow-btn" class="w-full h-9 bg-surface-container-high border border-outline-variant rounded-lg text-xs font-medium hover:bg-surface-container transition-colors flex items-center justify-center gap-1">
                   <span class="material-symbols-outlined text-[14px]">record_voice_over</span>
@@ -339,7 +339,7 @@
               </div>
               <div class="bg-surface-container-low border border-outline-variant rounded-xl p-3 space-y-2">
                 <div class="flex items-center justify-between">
-                  <p class="text-xs font-semibold text-on-surface">Dictation 听写</p>
+                  <p class="text-xs font-semibold text-on-surface">Dictation</p>
                   <button id="dictation-btn" class="px-2.5 py-1.5 bg-primary text-on-primary rounded-lg text-[10px] font-semibold hover:opacity-90 transition-opacity">Compare</button>
                 </div>
                 <textarea id="dictation-input" rows="2" placeholder="Hide the subtitles, listen, and type exactly what you hear…" class="w-full bg-white rounded-lg px-2.5 py-1.5 text-xs text-on-surface outline-none border border-outline-variant focus:border-primary resize-none"></textarea>
@@ -352,33 +352,33 @@
 
       <!-- How to Practice -->
       <section class="mb-20 mt-4">
-        <h2 class="text-2xl font-semibold text-on-surface mb-10 text-center">How to Practice 精听 (Intensive Listening)?</h2>
+        <h2 class="text-2xl font-semibold text-on-surface mb-10 text-center">How to Practice Intensive Listening?</h2>
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 max-w-5xl mx-auto">
           <div class="text-center space-y-5">
             <div class="w-16 h-16 mx-auto bg-primary-fixed rounded-2xl flex items-center justify-center text-primary font-bold text-xl">1</div>
-            <h4 class="font-semibold text-on-surface text-lg">Choose a Video 选视频</h4>
+            <h4 class="font-semibold text-on-surface text-lg">Choose a Video</h4>
             <p class="text-sm text-on-surface-variant leading-relaxed">Upload an English video or loop a YouTube video. Pick a clip with clear speech — TED talks, vlogs, and lessons work great.</p>
           </div>
           <div class="text-center space-y-5">
             <div class="w-16 h-16 mx-auto bg-primary-fixed rounded-2xl flex items-center justify-center text-primary font-bold text-xl">2</div>
-            <h4 class="font-semibold text-on-surface text-lg">Loop One Sentence 单句循环</h4>
+            <h4 class="font-semibold text-on-surface text-lg">Loop One Sentence</h4>
             <p class="text-sm text-on-surface-variant leading-relaxed">Set A/B loop points around a single sentence and repeat it infinitely. Slow it down to 0.5x if the words blur together.</p>
           </div>
           <div class="text-center space-y-5">
             <div class="w-16 h-16 mx-auto bg-primary-fixed rounded-2xl flex items-center justify-center text-primary font-bold text-xl">3</div>
-            <h4 class="font-semibold text-on-surface text-lg">Shadow 跟读</h4>
+            <h4 class="font-semibold text-on-surface text-lg">Shadow</h4>
             <p class="text-sm text-on-surface-variant leading-relaxed">Listen once, then speak along with the loop. Copy the rhythm, stress, and intonation — not just the words.</p>
           </div>
           <div class="text-center space-y-5">
             <div class="w-16 h-16 mx-auto bg-primary-fixed rounded-2xl flex items-center justify-center text-primary font-bold text-xl">4</div>
-            <h4 class="font-semibold text-on-surface text-lg">Dictate 听写</h4>
+            <h4 class="font-semibold text-on-surface text-lg">Dictate</h4>
             <p class="text-sm text-on-surface-variant leading-relaxed">Hide the subtitles and type exactly what you hear. Compare with the transcript to find the sounds you miss.</p>
           </div>
         </div>
         <div class="max-w-3xl mx-auto mt-10">
-          <h2 class="text-2xl font-semibold text-on-surface mb-6 text-center">What Is 精听 (Intensive Listening)?</h2>
+          <h2 class="text-2xl font-semibold text-on-surface mb-6 text-center">What Is Intensive Listening?</h2>
           <p class="text-sm text-on-surface-variant leading-relaxed text-center">
-            精听 means “intensive listening”: instead of passively watching a whole video, you isolate one sentence at a time and repeat it until every sound is clear. Combined with bilingual subtitles (English + 中文), shadowing, and dictation, a short clip becomes a complete listening and speaking workout. Our repeater tools keep everything in your browser — your video never leaves your device.
+            Intensive listening means that instead of passively watching a whole video, you isolate one sentence at a time and repeat it until every sound is clear. Combined with bilingual subtitles (English plus a translation), shadowing, and dictation, a short clip becomes a complete listening and speaking workout. Our repeater tools keep everything in your browser — your video never leaves your device.
           </p>
         </div>
       </section>
@@ -432,7 +432,7 @@
         <div class="space-y-4">
           <div class="border border-outline-variant rounded-xl overflow-hidden">
             <button class="faq-toggle w-full flex justify-between items-center p-4 text-left">
-              <span class="font-medium text-on-surface">Which tool should I use for 精听 practice?</span>
+              <span class="font-medium text-on-surface">Which tool should I use for intensive listening practice?</span>
               <span class="material-symbols-outlined text-on-surface-variant transition-transform">expand_more</span>
             </button>
             <div class="faq-content hidden px-4 pb-4 text-sm text-on-surface-variant border-t border-outline-variant pt-4">

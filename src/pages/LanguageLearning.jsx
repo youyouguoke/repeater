@@ -373,21 +373,21 @@ function LanguageLearning() {
                   >
                     <option value="off">Hidden</option>
                     <option value="english">English</option>
-                    <option value="bilingual">English + 中文</option>
+                    <option value="bilingual">English + Translation</option>
                   </select>
                 </div>
 
                 {subtitleRows.length === 0 ? (
                   <>
                     <p className="text-label-sm text-on-surface-variant mb-sm">
-                      Paste the English lines of your video here (one line per sentence). Optionally add the Chinese
-                      translation after a “ / ” on the same line for a bilingual view.
+                      Paste the English lines of your video here (one line per sentence). Optionally add a translation
+                      after a “ / ” on the same line for a bilingual view.
                     </p>
                     <textarea
                       value={subtitleLines}
                       onChange={(e) => setSubtitleLines(e.target.value)}
                       rows={4}
-                      placeholder={'e.g.\nCould you say that again, please? / 你能再说一遍吗？'}
+                      placeholder={'e.g.\nCould you say that again, please? / Translation (optional)'}
                       aria-label="Subtitle lines"
                       className="w-full text-body-sm text-on-surface bg-surface-container-lowest border border-outline-variant rounded-lg p-sm outline-none focus:border-primary resize-y font-mono"
                     />
@@ -396,12 +396,12 @@ function LanguageLearning() {
                   <>
                     <ul className="space-y-xs max-h-56 overflow-y-auto">
                       {subtitleRows.map((row, i) => {
-                        const [english, chinese] = row.split('/').map((part) => part.trim());
+                        const [english, translation] = row.split('/').map((part) => part.trim());
                         return (
                           <li key={i} className="text-body-sm leading-relaxed">
                             <p className="text-on-surface">{english}</p>
-                            {subtitleMode === 'bilingual' && chinese && (
-                              <p className="text-on-surface-variant">{chinese}</p>
+                            {subtitleMode === 'bilingual' && translation && (
+                              <p className="text-on-surface-variant">{translation}</p>
                             )}
                           </li>
                         );
