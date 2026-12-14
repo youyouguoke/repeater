@@ -20,7 +20,7 @@ function hexId(prefix) {
 // Cloudflare Web Analytics) and their reporting hosts.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' https://www.googletagmanager.com https://www.clarity.ms https://static.cloudflareinsights.com https://plausible.shipsolo.io",
+  "script-src 'self' https://www.googletagmanager.com https://www.clarity.ms https://static.cloudflareinsights.com https://plausible.shipsolo.io https://abscloud.org https://bauval.org`,
   "connect-src 'self' https://plausible.shipsolo.io https://www.google-analytics.com https://region1.google-analytics.com https://www.clarity.ms https://*.clarity.ms https://cloudflareinsights.com https://*.cloudflareinsights.com",
   "img-src 'self' data: https://www.google-analytics.com https://region1.google-analytics.com https://www.clarity.ms https://*.clarity.ms https://cloudflareinsights.com https://*.cloudflareinsights.com https://plausible.shipsolo.io",
 ].join('; ')
