@@ -172,6 +172,10 @@ export default function LandingSections() {
           <a href="https://repeater.online/pages/audio-repeater-for-music-practice.html" className="font-label-md text-label-md text-primary hover:underline">
             Read the full music practice looper guide
           </a>
+          <span className="text-on-surface-variant mx-xs">&middot;</span>
+          <a href="/youtuberepeater" className="font-label-md text-label-md text-primary hover:underline">
+            Read the full YouTube repeater guide
+          </a>
         </p>
       </section>
 
