@@ -21,7 +21,8 @@ function hexId(prefix) {
 const CSP = [
   "default-src 'self'",
   "script-src 'self' https://www.googletagmanager.com https://www.clarity.ms https://static.cloudflareinsights.com https://plausible.shipsolo.io",
-  "connect-src 'self' https://plausible.shipsolo.io https://www.google-analytics.com https://www.clarity.ms https://cloudflareinsights.com",
+  "connect-src 'self' https://plausible.shipsolo.io https://www.google-analytics.com https://region1.google-analytics.com https://www.clarity.ms https://*.clarity.ms https://cloudflareinsights.com https://*.cloudflareinsights.com",
+  "img-src 'self' data: https://www.google-analytics.com https://region1.google-analytics.com https://www.clarity.ms https://*.clarity.ms https://cloudflareinsights.com https://*.cloudflareinsights.com https://plausible.shipsolo.io",
 ].join('; ')
 
 async function handleSettings(request, env) {
@@ -48,7 +49,10 @@ async function handleSettings(request, env) {
 function json(status, body) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { 'content-type': 'application/json; charset=utf-8' },
+    headers: {
+      'content-type': 'application/json; charset=utf-8',
+      'Content-Security-Policy': CSP,
+    },
   })
 }
 
