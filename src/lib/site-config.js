@@ -8,9 +8,23 @@
 
 const SETTINGS_ENDPOINT = '/api/_site/settings';
 
+// The site's analytics ids, stored once here as the site's own settings.
+// Used when the Worker's settings route is unavailable (see fetchAnalyticsTags).
+export const analyticsTags = {
+  ga4: 'G-9QL6RZ2NJD',
+  clarity: 'zr7l5mnha8',
+  cloudflare: '96fc737e454d43ca96d404cd5b096224',
+  gtm: 'GTM-M3W8J8H6',
+  plausible: {
+    src: 'https://plausible.shipsolo.io/js/script.js',
+    domain: 'repeater.online',
+  },
+};
+
 export const siteConfig = {
   name: 'Online Repeater',
   url: 'https://repeater.online',
+  analyticsTags,
 };
 
 // Reads analyticsTags from the site's settings route. Resolves null when the
@@ -22,9 +36,9 @@ export async function fetchAnalyticsTags() {
     if (!response.ok) return null;
     const data = await response.json();
     const tags = data && data.analyticsTags;
-    return tags && typeof tags === 'object' && !Array.isArray(tags) ? tags : null;
+    return tags && typeof tags === 'object' && !Array.isArray(tags) ? tags : analyticsTags;
   } catch {
-    return null;
+    return analyticsTags;
   }
 }
 
