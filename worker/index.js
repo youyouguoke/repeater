@@ -127,6 +127,14 @@ export default {
         return json(503, { error: 'settings_unavailable' })
       }
     }
+    // The old /youtuberepeater page was merged into /youtube: redirect it
+    // permanently before static assets are served, keeping any query string.
+    if (url.pathname === '/youtuberepeater' || url.pathname === '/youtuberepeater.html') {
+      return new Response(null, {
+        status: 301,
+        headers: { Location: '/youtube' + url.search },
+      })
+    }
     // Everything else: the static SPA assets, with the analytics CSP.
     const response = await env.ASSETS.fetch(request)
     const headers = new Headers(response.headers)
