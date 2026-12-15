@@ -190,7 +190,7 @@ export default function LandingSections() {
             <p className="font-label-md text-label-md text-on-surface mb-xs">Loop sentences until they stick</p>
             <p className="text-body-md text-on-surface-variant">
               When you repeat audio online for intensive listening, you can loop a single sentence, slow it down, and shadow the speaker until the rhythm and pronunciation feel natural.
-              It is a simple, proven way to train your ear for any language.
+              It is a simple, proven way to train your ear for any language. See our full <a href="/language-learning" className="text-primary hover:underline">language learning</a> guide for a step-by-step routine.
             </p>
           </div>
         </div>
