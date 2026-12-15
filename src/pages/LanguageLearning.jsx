@@ -264,7 +264,7 @@ function LanguageLearning() {
           <p className="max-w-2xl text-body-md text-on-surface-variant mb-md">
             The looping tool is right here — paste a direct video link or upload a file, set start and end points, and
             loop the same segment. Everything runs in your browser: free, no install, and your video never leaves your
-            device.
+            device. For looping a local video file, you can also try the <a href="/video" className="text-primary hover:underline">video repeater</a>.
           </p>
 
           {/* Source input: link + upload side by side, always visible */}
