@@ -358,6 +358,22 @@
         </div>
       </section>
 
+      <!-- Responsive banner ad slot: 320x50 on mobile, 728x90 on desktop. Scripts are
+           injected after window load (see ads loader below); empty containers render at
+           zero height, so there is no layout shift and no first-screen placement. -->
+      <section class="max-w-[1200px] mx-auto mb-10 text-center" aria-label="Advertisement">
+        <div id="ad-banner-mobile"></div>
+        <div id="ad-banner-desktop"></div>
+        <style>
+          #ad-banner-mobile, #ad-banner-desktop { min-height: 0; margin: 0 auto; }
+          #ad-banner-desktop { display: none; }
+          @media (min-width: 768px) {
+            #ad-banner-mobile { display: none; }
+            #ad-banner-desktop { display: block; }
+          }
+        </style>
+      </section>
+
       <!-- Section 2: Set start and end, loop this sentence -->
       <section class="mb-16 mt-4">
         <h2 class="text-2xl font-semibold text-on-surface mb-8 text-center">Set start and end, loop this sentence</h2>
@@ -1008,7 +1024,6 @@
     <script>
       (function () {
         var ads = [
-          { src: 'https://abscloud.org/1/d4d094e4db896ca035eab02833fccbef', parent: 'head' },
           { src: 'https://bauval.org/14/1ee260fde968a40c38169bdd6bbd3f3c', parent: 'body' }
         ];
         function loadAds() {
@@ -1021,6 +1036,22 @@
             s.src = ad.src;
             (ad.parent === 'head' ? document.head : document.body).appendChild(s);
           });
+          loadBanner();
+        }
+        // Responsive banner: only the container visible at the current viewport
+        // width gets its atOptions + script, so each key loads once per page.
+        function loadBanner() {
+          var desktop = window.matchMedia('(min-width: 768px)').matches;
+          var el = document.getElementById(desktop ? 'ad-banner-desktop' : 'ad-banner-mobile');
+          if (!el) return;
+          window.atOptions = desktop
+            ? { key: '2bb2f4e10fcb6c6243d3e08b48743e7f', format: 'iframe', height: 90, width: 728, params: {} }
+            : { key: '91d7cd16e9dc88a5994234f19390d273', format: 'iframe', height: 50, width: 320, params: {} };
+          var s = document.createElement('script');
+          s.setAttribute('data-cfasync', 'false');
+          s.async = true;
+          s.src = 'https://bauval.org/' + window.atOptions.key + '/invoke.js';
+          el.appendChild(s);
         }
         if (document.readyState === 'complete') {
           loadAds();
