@@ -191,24 +191,61 @@
         </noscript>
       </div>
     </div>
+    <!-- Ad slots (below the first screen): the tool above stays the only thing
+         on screen at mobile width. Containers reserve no height, so an unfilled
+         ad leaves no blank block and causes no layout shift. All ad scripts are
+         injected by the loader below only after window load. -->
+    <aside class="home-ads" aria-label="Advertisement">
+      <p class="home-ads-smartlink">
+        <a href="https://araplhn.org/4/db19447b6e51e7eb2ea06970089b34ed" rel="nofollow sponsored" target="_blank">Sponsored</a>
+      </p>
+      <div class="home-ads-native">
+        <script type="text/plain" data-ad-native async fetchpriority="high" data-cfasync="false" src="https://bauval.org/21/5a7f83d3dd3a7968736acd998160b76b"></script>
+        <div id="container-5a7f83d3dd3a7968736acd998160b76b"></div>
+      </div>
+      <div class="home-ads-banner">
+        <div id="ad-banner-mobile" class="ad-mobile"></div>
+        <div id="ad-banner-desktop" class="ad-desktop"></div>
+      </div>
+    </aside>
     <script type="module" src="/src/main.jsx"></script>
-    <!-- Ads loader: injects both ad scripts (popunder in head, social bar in body) only after
-         the page has rendered, so a slow or blocked ad network can never hold first render. -->
+    <!-- Ads loader: injects all ad scripts only after the page has rendered
+         (window load), so a slow or blocked ad network can never hold first
+         render or LCP. -->
     <script>
       (function () {
-        var ads = [
-          { src: 'https://bauval.org/14/1ee260fde968a40c38169bdd6bbd3f3c', parent: 'body' }
-        ];
+        function addScript(src, attrs, parent) {
+          var s = document.createElement('script');
+          s.setAttribute('data-cfasync', 'false');
+          if (attrs) {
+            for (var k in attrs) s.setAttribute(k, attrs[k]);
+          }
+          s.async = true;
+          s.src = src;
+          (parent || document.body).appendChild(s);
+        }
+        function loadBanner(key, width, height, targetId) {
+          var target = document.getElementById(targetId);
+          if (!target) return;
+          window.atOptions = { key: key, format: 'iframe', height: height, width: width, params: {} };
+          addScript('https://bauval.org/' + key + '/invoke.js', null, target);
+        }
         function loadAds() {
           if (window.__adsLoaded) return;
           window.__adsLoaded = true;
-          ads.forEach(function (ad) {
-            var s = document.createElement('script');
-            s.setAttribute('data-cfasync', 'false');
-            s.async = true;
-            s.src = ad.src;
-            (ad.parent === 'head' ? document.head : document.body).appendChild(s);
-          });
+          // Social Bar (kept from before).
+          addScript('https://bauval.org/14/1ee260fde968a40c38169bdd6bbd3f3c');
+          // Native Banner: upgrade the deferred (text/plain) placeholder script.
+          var native = document.querySelector('script[type="text/plain"][data-ad-native]');
+          if (native) {
+            addScript(native.getAttribute('src'), { fetchpriority: 'high' }, native.parentNode);
+          }
+          // Responsive banner: exactly one size/key per viewport, never both.
+          if (window.matchMedia('(max-width: 767px)').matches) {
+            loadBanner('91d7cd16e9dc88a5994234f19390d273', 320, 50, 'ad-banner-mobile');
+          } else {
+            loadBanner('2bb2f4e10fcb6c6243d3e08b48743e7f', 728, 90, 'ad-banner-desktop');
+          }
         }
         if (document.readyState === 'complete') {
           loadAds();
