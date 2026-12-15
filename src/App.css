@@ -1,3 +1,27 @@
 /* App-wide component styles.
  * The Vite template CSS that used to live here has been removed.
  * Shared design tokens live in tailwind.config.js and src/index.css. */
+
+/* --- Homepage ad slots (below the fold) ---
+ * Containers reserve no height: while empty they collapse, so there is no
+ * blank block and no layout shift when the ad network fills them. The CSS
+ * media queries mirror the loader's matchMedia, so only the container whose
+ * banner is actually loaded is visible. */
+.home-ads {
+  padding: 16px;
+  text-align: center;
+}
+.home-ads > * + * {
+  margin-top: 16px;
+}
+.ad-desktop {
+  display: none;
+}
+@media (min-width: 768px) {
+  .ad-mobile {
+    display: none;
+  }
+  .ad-desktop {
+    display: block;
+  }
+}
