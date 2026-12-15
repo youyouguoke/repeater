@@ -8,6 +8,16 @@ const NAME_RE = /^[a-z][a-z0-9_]{1,39}$/
 // Names only the Worker's own payment code may write.
 const RESERVED = new Set(['purchase', 'refund', 'checkout_started', 'checkout_completed'])
 
+// The owner's analyticsTags, seeded by migrations/0005_analytics_settings_ga4_gtm.sql.
+// Served as the fallback when the site_settings row is absent.
+const DEFAULT_ANALYTICS_TAGS = {
+  ga4: 'G-9QL6RZ2NJD',
+  clarity: 'zr7l5mnha8',
+  cloudflare: '96fc737e454d43ca96d404cd5b096224',
+  gtm: 'GTM-M3W8J8H6',
+  plausible: { src: 'https://plausible.shipsolo.io/js/script.js', domain: 'repeater.online' },
+}
+
 function hexId(prefix) {
   const bytes = new Uint8Array(8)
   crypto.getRandomValues(bytes)
@@ -37,10 +47,16 @@ async function handleSettings(request, env) {
     const row = await env.DB.prepare('SELECT value FROM site_settings WHERE key = ?')
       .bind('analyticsTags')
       .first()
+    // Fall back to the seeded defaults when the row is absent or unreadable,
+    // so the live page always loads the owner's tags.
     if (!row || typeof row.value !== 'string') {
-      return json(200, { analyticsTags: null })
+      return json(200, { analyticsTags: DEFAULT_ANALYTICS_TAGS })
     }
-    return json(200, { analyticsTags: JSON.parse(row.value) })
+    try {
+      return json(200, { analyticsTags: JSON.parse(row.value) })
+    } catch {
+      return json(200, { analyticsTags: DEFAULT_ANALYTICS_TAGS })
+    }
   } catch {
     return json(503, { error: 'settings_unavailable' })
   }
