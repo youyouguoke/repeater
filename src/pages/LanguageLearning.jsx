@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Languages, Link2, Upload, Play, Mic, PencilLine, ArrowUp } from 'lucide-react';
+import { Languages, Link2, Upload, Play, Mic, PencilLine, ArrowUp, ListChecks } from 'lucide-react';
 import VideoPlayer from '../components/VideoPlayer';
 import VideoTimeline from '../components/VideoTimeline';
 import VideoControlDeck from '../components/VideoControlDeck';
@@ -11,6 +11,17 @@ import {
   formatTime,
   applyLanguageLearningSeo,
 } from '../lib/languageLearning';
+import { fetchYouTubeSentences } from '../lib/subtitles';
+import {
+  scoreSpeech,
+  sentencesToText,
+  sentencesToCsv,
+  dictationToText,
+  dictationToCsv,
+  downloadTextFile,
+  loadPracticeState,
+  savePracticeState,
+} from '../lib/languagePractice';
 
 function LanguageLearning() {
   const navigate = useNavigate();
@@ -27,8 +38,20 @@ function LanguageLearning() {
   const [regionEnd, setRegionEnd] = useState(0);
   const [subtitleMode, setSubtitleMode] = useState('bilingual'); // 'off' | 'english' | 'bilingual'
   const [subtitleLines, setSubtitleLines] = useState('');
-  const [dictation, setDictation] = useState('');
+  const [dictation, setDictation] = useState(() => loadPracticeState().dictation);
   const [showDictation, setShowDictation] = useState(false);
+  // Sentence list, progress and practice state, restored from localStorage.
+  const [sentences, setSentences] = useState(() => loadPracticeState().sentences);
+  const [currentIndex, setCurrentIndex] = useState(() => {
+    const saved = loadPracticeState();
+    return saved.currentIndex < saved.sentences.length ? saved.currentIndex : 0;
+  });
+  const [hiddenSentences, setHiddenSentences] = useState({});
+  const [recording, setRecording] = useState(false);
+  const [spokenText, setSpokenText] = useState('');
+  const [scoreResult, setScoreResult] = useState(null);
+  const [practiceError, setPracticeError] = useState('');
+  const recognitionRef = useRef(null);
 
   const videoRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -37,6 +60,11 @@ function LanguageLearning() {
     trackPageview('/language-learning');
     return applyLanguageLearningSeo();
   }, []);
+
+  // Persist the sentence list, dictation text and current progress across reloads.
+  useEffect(() => {
+    savePracticeState({ sentences, dictation, currentIndex });
+  }, [sentences, dictation, currentIndex]);
 
   const resetPlayback = useCallback(() => {
     setIsPlaying(false);
@@ -69,10 +97,26 @@ function LanguageLearning() {
   const handleLoadLink = useCallback(async () => {
     const parsed = parseVideoLink(linkInput);
     if (parsed.type === 'youtube') {
-      setLinkStatus({
-        tone: 'warn',
-        text: 'YouTube pages cannot be played or downloaded directly in the browser. Paste a direct video file link (e.g. ending in .mp4 or .webm) or upload the video file instead.',
-      });
+      setLoadingLink(true);
+      setLinkStatus({ tone: 'info', text: 'Fetching English captions for this YouTube video…' });
+      try {
+        const result = await fetchYouTubeSentences(parsed.url);
+        if (result.ok) {
+          setSentences(result.sentences);
+          setCurrentIndex(0);
+          setHiddenSentences({});
+          setSpokenText('');
+          setScoreResult(null);
+          setLinkStatus({
+            tone: 'ok',
+            text: `Captions loaded: ${result.sentences.length} sentences found. Load the same video as a file to loop and practice each sentence.`,
+          });
+        } else {
+          setLinkStatus({ tone: 'warn', text: result.reason });
+        }
+      } finally {
+        setLoadingLink(false);
+      }
       return;
     }
     if (parsed.type === 'invalid') {
@@ -159,6 +203,96 @@ function LanguageLearning() {
   const handleVideoEnded = useCallback(() => {
     setIsPlaying(false);
   }, []);
+
+  const loopSentence = useCallback(
+    (index) => {
+      const sentence = sentences[index];
+      if (!sentence) return;
+      setCurrentIndex(index);
+      if (file) {
+        const start = Math.max(0, sentence.start - 0.1);
+        const end = duration > 0 ? Math.min(sentence.end + 0.1, duration) : sentence.end + 0.1;
+        setRegionStart(start);
+        setRegionEnd(Math.max(end, start + 0.5));
+        videoRef.current?.seek(start);
+        setIsPlaying(true);
+      }
+    },
+    [sentences, file, duration]
+  );
+
+  const toggleSentenceHidden = useCallback((key) => {
+    setHiddenSentences((prev) => ({ ...prev, [key]: !prev[key] }));
+  }, []);
+
+  const handleNextSentence = useCallback(() => {
+    if (currentIndex < sentences.length - 1) {
+      loopSentence(currentIndex + 1);
+    }
+  }, [currentIndex, sentences.length, loopSentence]);
+
+  const handleStartRecording = useCallback(() => {
+    const sentence = sentences[currentIndex];
+    if (!sentence) {
+      setPracticeError('Load captions first, then practice sentence by sentence.');
+      return;
+    }
+    const SpeechRecognitionCtor =
+      typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
+    if (!SpeechRecognitionCtor) {
+      setPracticeError('Speech recognition is not available in this browser. Try Chrome or Edge.');
+      return;
+    }
+    setPracticeError('');
+    setSpokenText('');
+    setScoreResult(null);
+    const recognition = new SpeechRecognitionCtor();
+    recognition.lang = 'en-US';
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+    recognition.onresult = (event) => {
+      const transcript = event.results?.[0]?.[0]?.transcript || '';
+      setSpokenText(transcript);
+      setScoreResult(scoreSpeech(sentence.text, transcript));
+    };
+    recognition.onerror = (event) => {
+      setPracticeError(
+        event.error === 'not-allowed'
+          ? 'Microphone access was denied. Allow the microphone and try again.'
+          : 'Could not hear you clearly. Try again in a quieter place.'
+      );
+    };
+    recognition.onend = () => setRecording(false);
+    recognitionRef.current = recognition;
+    setRecording(true);
+    recognition.start();
+  }, [currentIndex, sentences]);
+
+  const handleStopRecording = useCallback(() => {
+    recognitionRef.current?.stop();
+  }, []);
+
+  const handleExportSentences = useCallback(
+    (format) => {
+      downloadTextFile(
+        format === 'csv' ? sentencesToCsv(sentences) : sentencesToText(sentences),
+        `sentences.${format}`,
+        format === 'csv' ? 'text/csv' : 'text/plain'
+      );
+    },
+    [sentences]
+  );
+
+  const handleExportDictation = useCallback(
+    (format) => {
+      downloadTextFile(
+        format === 'csv' ? dictationToCsv(dictation) : dictationToText(dictation),
+        `dictation.${format}`,
+        format === 'csv' ? 'text/csv' : 'text/plain'
+      );
+    },
+    [dictation]
+  );
 
   // Keyboard shortcuts (space = play/pause, a/b = set markers, r = reset)
   useEffect(() => {
@@ -370,6 +504,136 @@ function LanguageLearning() {
 
               {/* Subtitle / shadowing / dictation column */}
               <div className="space-y-md">
+                {/* Sentence list + practice mode */}
+                <div className="bg-surface-container-low p-md rounded-xl border border-outline-variant">
+                  <div className="flex items-center justify-between mb-sm">
+                    <p className="font-label-md text-label-md text-on-surface flex items-center gap-1.5">
+                      <ListChecks className="w-4 h-4 text-primary" />
+                      Sentence List
+                    </p>
+                    {sentences.length > 0 && (
+                      <div className="flex gap-md">
+                        <button
+                          onClick={() => handleExportSentences('txt')}
+                          className="text-label-sm text-primary hover:underline"
+                        >
+                          Export TXT
+                        </button>
+                        <button
+                          onClick={() => handleExportSentences('csv')}
+                          className="text-label-sm text-primary hover:underline"
+                        >
+                          Export CSV
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                  {sentences.length === 0 ? (
+                    <p className="text-label-sm text-on-surface-variant">
+                      Paste a YouTube link above to fetch its English captions and build a sentence list automatically.
+                      If captions are unavailable, set the loop points manually with A/B instead.
+                    </p>
+                  ) : (
+                    <>
+                      <ol className="space-y-xs max-h-64 overflow-y-auto">
+                        {sentences.map((sentence, index) => {
+                          const key = sentence.id || index;
+                          const hidden = !!hiddenSentences[key];
+                          return (
+                            <li key={key} className="flex items-stretch gap-1">
+                              <button
+                                onClick={() => loopSentence(index)}
+                                className={`flex-1 min-w-0 text-left p-2 rounded-lg border transition-colors ${
+                                  index === currentIndex
+                                    ? 'border-primary bg-primary/10'
+                                    : 'border-outline-variant hover:bg-surface-container-high'
+                                }`}
+                              >
+                                <span className="text-label-sm text-on-surface-variant mr-2 font-mono-utility">
+                                  {formatTime(sentence.start)}
+                                </span>
+                                <span className="text-body-sm text-on-surface break-words">
+                                  {hidden ? '••••••••' : sentence.text}
+                                </span>
+                                {!hidden && sentence.translation && subtitleMode === 'bilingual' && (
+                                  <span className="block text-label-sm text-on-surface-variant">
+                                    {sentence.translation}
+                                  </span>
+                                )}
+                              </button>
+                              <button
+                                onClick={() => toggleSentenceHidden(key)}
+                                aria-label={hidden ? 'Show sentence' : 'Hide sentence'}
+                                className="px-sm text-label-sm text-on-surface-variant hover:text-on-surface border border-outline-variant rounded-lg flex-shrink-0"
+                              >
+                                {hidden ? 'Show' : 'Hide'}
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ol>
+                      <div className="mt-sm border-t border-outline-variant pt-sm">
+                        <p className="text-label-sm text-on-surface-variant mb-xs">
+                          Practice: listen, then say the sentence aloud. Your browser's speech recognition compares your
+                          words with the original.
+                        </p>
+                        <div className="flex flex-col sm:flex-row gap-2">
+                          <button
+                            onClick={() => loopSentence(currentIndex)}
+                            disabled={!file || !sentences[currentIndex]}
+                            className="flex-1 h-9 bg-surface-container-high border border-outline-variant rounded-lg text-xs font-medium hover:bg-surface-container transition-colors text-on-surface disabled:opacity-40"
+                          >
+                            Listen
+                          </button>
+                          <button
+                            onClick={recording ? handleStopRecording : handleStartRecording}
+                            disabled={!sentences[currentIndex]}
+                            className="flex-1 h-9 bg-primary text-on-primary rounded-lg text-xs font-medium hover:opacity-90 transition-opacity disabled:opacity-40 flex items-center justify-center gap-1.5"
+                          >
+                            <Mic className="w-3.5 h-3.5" />
+                            {recording ? 'Stop recording' : 'Record & compare'}
+                          </button>
+                          <button
+                            onClick={handleNextSentence}
+                            disabled={currentIndex >= sentences.length - 1}
+                            className="flex-1 h-9 bg-surface-container-high border border-outline-variant rounded-lg text-xs font-medium hover:bg-surface-container transition-colors text-on-surface disabled:opacity-40"
+                          >
+                            Next sentence
+                          </button>
+                        </div>
+                        {practiceError && (
+                          <p className="mt-xs text-label-sm text-error" role="alert">
+                            {practiceError}
+                          </p>
+                        )}
+                        {spokenText && (
+                          <div className="mt-xs text-label-sm">
+                            <p className="text-on-surface">You said: “{spokenText}”</p>
+                            {scoreResult && (
+                              <>
+                                <p className="text-primary mt-xs">
+                                  Word accuracy: {Math.round(scoreResult.accuracy * 100)}% ({scoreResult.matched}/
+                                  {scoreResult.total} words)
+                                </p>
+                                <p className="mt-xs flex flex-wrap gap-x-2 gap-y-1">
+                                  {scoreResult.words.map((wordInfo, wordIndex) => (
+                                    <span
+                                      key={wordIndex}
+                                      className={wordInfo.matched ? 'text-primary' : 'text-error line-through'}
+                                    >
+                                      {wordInfo.word}
+                                    </span>
+                                  ))}
+                                </p>
+                              </>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </>
+                  )}
+                </div>
+
                 <div className="bg-surface-container-low p-md rounded-xl border border-outline-variant">
                   <div className="flex items-center justify-between mb-sm">
                     <p className="font-label-md text-label-md text-on-surface flex items-center gap-1.5">
@@ -458,12 +722,28 @@ function LanguageLearning() {
                         <span className="text-label-sm text-on-surface-variant">
                           {dictation.trim() ? `${dictation.trim().split(/\s+/).length} words written` : 'Nothing written yet'}
                         </span>
-                        <button
-                          onClick={() => setDictation('')}
-                          className="text-label-sm text-on-surface-variant hover:text-on-surface"
-                        >
-                          Clear
-                        </button>
+                        <span className="flex gap-md">
+                          <button
+                            onClick={() => handleExportDictation('txt')}
+                            disabled={!dictation.trim()}
+                            className="text-label-sm text-primary hover:underline disabled:opacity-40"
+                          >
+                            Export TXT
+                          </button>
+                          <button
+                            onClick={() => handleExportDictation('csv')}
+                            disabled={!dictation.trim()}
+                            className="text-label-sm text-primary hover:underline disabled:opacity-40"
+                          >
+                            Export CSV
+                          </button>
+                          <button
+                            onClick={() => setDictation('')}
+                            className="text-label-sm text-on-surface-variant hover:text-on-surface"
+                          >
+                            Clear
+                          </button>
+                        </span>
                       </div>
                     </>
                   )}
