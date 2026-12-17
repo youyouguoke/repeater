@@ -24,23 +24,25 @@ export function tokenize(text) {
 /**
  * Compare speech-recognition output against the original sentence.
  * Uses an LCS word diff so extra or missed words don't cascade.
- * Returns { accuracy, matched, total, words } where words is an array of
- * { word, matched } for the ORIGINAL sentence in order.
- * accuracy is 0-1 (1 when both sides are empty).
+ * Returns { accuracy, accuracyPercent, matched, total, words } where words is
+ * an array of { word, matched } for the ORIGINAL sentence in order.
+ * accuracy remains a 0-1 ratio for compatibility; accuracyPercent is 0-100
+ * (100 when both sides are empty, and 0 when there is no reference text).
  */
 export function scoreSpeech(originalText, spokenText) {
   const original = tokenize(originalText);
   const spoken = tokenize(spokenText);
 
   if (original.length === 0 && spoken.length === 0) {
-    return { accuracy: 1, matched: 0, total: 0, words: [] };
+    return { accuracy: 1, accuracyPercent: 100, matched: 0, total: 0, words: [] };
   }
   if (original.length === 0) {
-    return { accuracy: 0, matched: 0, total: 0, words: [] };
+    return { accuracy: 0, accuracyPercent: 0, matched: 0, total: 0, words: [] };
   }
   if (spoken.length === 0) {
     return {
       accuracy: 0,
+      accuracyPercent: 0,
       matched: 0,
       total: original.length,
       words: original.map((word) => ({ word, matched: false })),
@@ -50,33 +52,35 @@ export function scoreSpeech(originalText, spokenText) {
   const n = original.length;
   const m = spoken.length;
   const dp = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
-  for (let i = n - 1; i >= 0; i -= 1) {
-    for (let j = m - 1; j >= 0; j -= 1) {
+  for (let i = 1; i <= n; i += 1) {
+    for (let j = 1; j <= m; j += 1) {
       dp[i][j] =
-        original[i] === spoken[j]
-          ? dp[i + 1][j + 1] + 1
-          : Math.max(dp[i + 1][j], dp[i][j + 1]);
+        original[i - 1] === spoken[j - 1]
+          ? dp[i - 1][j - 1] + 1
+          : Math.max(dp[i - 1][j], dp[i][j - 1]);
     }
   }
 
   const matchedFlags = new Array(n).fill(false);
-  let i = 0;
-  let j = 0;
-  while (i < n && j < m) {
-    if (original[i] === spoken[j]) {
-      matchedFlags[i] = true;
-      i += 1;
-      j += 1;
-    } else if (dp[i + 1][j] >= dp[i][j + 1]) {
-      i += 1;
+  let i = n;
+  let j = m;
+  while (i > 0 && j > 0) {
+    if (original[i - 1] === spoken[j - 1]) {
+      matchedFlags[i - 1] = true;
+      i -= 1;
+      j -= 1;
+    } else if (dp[i - 1][j] >= dp[i][j - 1]) {
+      i -= 1;
     } else {
-      j += 1;
+      j -= 1;
     }
   }
 
   const matched = matchedFlags.filter(Boolean).length;
+  const accuracy = matched / n;
   return {
-    accuracy: matched / n,
+    accuracy,
+    accuracyPercent: accuracy * 100,
     matched,
     total: n,
     words: original.map((word, index) => ({ word, matched: matchedFlags[index] })),
