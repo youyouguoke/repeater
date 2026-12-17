@@ -88,6 +88,7 @@ export default function LandingSections() {
               and marker B at 00:51.5, choose a loop count of 3, and press play. The repeater plays those 20 seconds, jumps back to A, and
               plays the phrase again — three times in total, 60 seconds of seamless practice — then stops. Want it slower? Drop the speed to 0.75x
               and run the same 20-second loop 3 more times without changing the pitch.
+              If you are working with a video file instead of audio, our <a href="/video" className="text-primary hover:underline">video repeater</a> lets you loop any section of a clip the same way.
             </p>
           </div>
         </div>
