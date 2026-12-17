@@ -27,6 +27,15 @@ export const siteConfig = {
   analyticsTags,
 };
 
+// Copy for the /video route (video repeater). Kept here so the page title,
+// H1 and meta description stay consistent. English only, no pricing.
+export const videoPage = {
+  title: 'Video Repeater – Loop Video Sections & Repeat Part of a Video Online',
+  h1: 'Video Repeater',
+  description:
+    'Loop video sections online with this free video repeater. Paste or drop a video file, set start and end time, and repeat part of a video at any speed — a browser-based video looper with no upload.',
+};
+
 // Reads analyticsTags from the site's settings route. Resolves null when the
 // route is unconfigured, unavailable or malformed: analytics must never break
 // the page.
