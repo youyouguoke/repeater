@@ -854,7 +854,8 @@ function LanguageLearning() {
               </summary>
               <p className="mt-sm text-body-md text-on-surface-variant">
                 No. Everything runs in your browser — no app, extension or download. Open this page, paste a link or
-                upload a file, and start looping.
+                upload a file, and start looping. If you only need simple A/B looping without subtitles or dictation,
+                the <a href="/video" className="text-primary hover:underline">video repeater</a> does the same for local video files.
               </p>
             </details>
             <details className="border border-outline-variant rounded-xl p-md">
