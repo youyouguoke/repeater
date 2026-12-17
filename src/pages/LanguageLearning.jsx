@@ -1,9 +1,25 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Languages, Link2, Upload, Play, Mic, PencilLine, ArrowUp, ListChecks } from 'lucide-react';
+import {
+  Languages,
+  Link2,
+  Upload,
+  Play,
+  Mic,
+  PencilLine,
+  ArrowUp,
+  ListChecks,
+  Menu,
+  X,
+  ChevronLeft,
+  ChevronRight,
+  CheckCircle2,
+  Circle,
+} from 'lucide-react';
 import VideoPlayer from '../components/VideoPlayer';
 import VideoTimeline from '../components/VideoTimeline';
 import VideoControlDeck from '../components/VideoControlDeck';
+import YouTubeSentencePlayer from '../components/YouTubeSentencePlayer';
 import { trackEvent, trackPageview, EVENTS } from '../lib/analytics';
 import {
   parseVideoLink,
@@ -29,6 +45,12 @@ function LanguageLearning() {
   const [linkInput, setLinkInput] = useState('');
   const [linkStatus, setLinkStatus] = useState(null); // { tone, text }
   const [loadingLink, setLoadingLink] = useState(false);
+  const [youtubeSource, setYoutubeSource] = useState('');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [manualText, setManualText] = useState('');
+  const [manualStart, setManualStart] = useState('0');
+  const [manualEnd, setManualEnd] = useState('2');
+  const [practiced, setPracticed] = useState(() => new Set());
   const [isPlaying, setIsPlaying] = useState(false);
   const [loopCount, setLoopCount] = useState(Infinity);
   const [speed, setSpeed] = useState(0.75);
@@ -54,6 +76,8 @@ function LanguageLearning() {
   const recognitionRef = useRef(null);
 
   const videoRef = useRef(null);
+  const youtubePlayerRef = useRef(null);
+  const sentenceRefs = useRef([]);
   const fileInputRef = useRef(null);
 
   useEffect(() => {
@@ -78,6 +102,7 @@ function LanguageLearning() {
     (selectedFile) => {
       if (selectedFile) {
         setFile(selectedFile);
+        setYoutubeSource('');
         resetPlayback();
         trackEvent(EVENTS.FILE_UPLOAD, { type: selectedFile.type, surface: 'language-learning' });
       }
@@ -97,22 +122,31 @@ function LanguageLearning() {
   const handleLoadLink = useCallback(async () => {
     const parsed = parseVideoLink(linkInput);
     if (parsed.type === 'youtube') {
+      setFile(null);
+      setYoutubeSource(parsed.url);
+      setIsPlaying(false);
+      setRegionStart(0);
+      setRegionEnd(0);
       setLoadingLink(true);
-      setLinkStatus({ tone: 'info', text: 'Fetching English captions for this YouTube video…' });
+      setLinkStatus({ tone: 'info', text: 'Loading the YouTube player and fetching English captions…' });
       try {
         const result = await fetchYouTubeSentences(parsed.url);
         if (result.ok) {
           setSentences(result.sentences);
           setCurrentIndex(0);
+          setPracticed(new Set());
           setHiddenSentences({});
           setSpokenText('');
           setScoreResult(null);
           setLinkStatus({
             tone: 'ok',
-            text: `Captions loaded: ${result.sentences.length} sentences found. Load the same video as a file to loop and practice each sentence.`,
+            text: `Captions loaded: ${result.sentences.length} sentences found. Click a sentence below to loop it in the YouTube player — no upload needed.`,
           });
         } else {
-          setLinkStatus({ tone: 'warn', text: result.reason });
+          setLinkStatus({
+            tone: 'warn',
+            text: `${result.reason} You can also add a manual sentence with timestamps below.`,
+          });
         }
       } finally {
         setLoadingLink(false);
@@ -161,22 +195,34 @@ function LanguageLearning() {
     setCurrentTime(time);
   }, []);
 
+  const getPlaybackTime = useCallback(() => {
+    const player = file ? videoRef.current : youtubePlayerRef.current;
+    return player?.getCurrentTime() ?? currentTime;
+  }, [file, currentTime]);
+
   const handleSetStart = useCallback(() => {
-    const time = videoRef.current?.getCurrentTime() ?? currentTime;
-    setRegionStart(Math.min(time, regionEnd - 0.5));
+    const time = getPlaybackTime();
+    setRegionStart(Math.max(0, Math.min(time, Math.max(0, regionEnd - 0.5))));
     trackEvent(EVENTS.LOOP_SET_START, { surface: 'language-learning' });
-  }, [currentTime, regionEnd]);
+  }, [getPlaybackTime, regionEnd]);
 
   const handleSetEnd = useCallback(() => {
-    const time = videoRef.current?.getCurrentTime() ?? currentTime;
+    const time = getPlaybackTime();
     setRegionEnd(Math.max(time, regionStart + 0.5));
     trackEvent(EVENTS.LOOP_SET_END, { surface: 'language-learning' });
-  }, [currentTime, regionStart]);
+  }, [getPlaybackTime, regionStart]);
 
   const handleResetRegion = useCallback(() => {
-    setRegionStart(0);
-    setRegionEnd(duration);
-  }, [duration]);
+    const sentence = youtubeSource ? sentences[currentIndex] : null;
+    if (sentence) {
+      const start = Math.max(0, sentence.start - 0.1);
+      setRegionStart(start);
+      setRegionEnd(Math.max(sentence.end + 0.1, start + 0.5));
+    } else {
+      setRegionStart(0);
+      setRegionEnd(duration);
+    }
+  }, [duration, sentences, currentIndex, youtubeSource]);
 
   const handleReplaySegment = useCallback(() => {
     videoRef.current?.seek(regionStart);
@@ -209,27 +255,53 @@ function LanguageLearning() {
       const sentence = sentences[index];
       if (!sentence) return;
       setCurrentIndex(index);
+      setSpokenText('');
+      setScoreResult(null);
+      setPracticeError('');
+      const start = Math.max(0, sentence.start - 0.1);
+      const end = duration > 0 && file
+        ? Math.min(sentence.end + 0.1, duration)
+        : sentence.end + 0.1;
+      setRegionStart(start);
+      setRegionEnd(Math.max(end, start + 0.5));
       if (file) {
-        const start = Math.max(0, sentence.start - 0.1);
-        const end = duration > 0 ? Math.min(sentence.end + 0.1, duration) : sentence.end + 0.1;
-        setRegionStart(start);
-        setRegionEnd(Math.max(end, start + 0.5));
         videoRef.current?.seek(start);
         setIsPlaying(true);
+      } else if (youtubeSource) {
+        setIsPlaying(true);
       }
+      sentenceRefs.current[index]?.scrollIntoView?.({ block: 'nearest' });
     },
-    [sentences, file, duration]
+    [sentences, file, duration, youtubeSource]
   );
 
   const toggleSentenceHidden = useCallback((key) => {
     setHiddenSentences((prev) => ({ ...prev, [key]: !prev[key] }));
   }, []);
 
+  const handlePreviousSentence = useCallback(() => {
+    if (currentIndex > 0) loopSentence(currentIndex - 1);
+  }, [currentIndex, loopSentence]);
+
   const handleNextSentence = useCallback(() => {
-    if (currentIndex < sentences.length - 1) {
-      loopSentence(currentIndex + 1);
-    }
+    if (currentIndex < sentences.length - 1) loopSentence(currentIndex + 1);
   }, [currentIndex, sentences.length, loopSentence]);
+
+  const handleAddManualSentence = useCallback(() => {
+    const text = manualText.trim();
+    if (!text) return;
+    const parsedStart = Number(manualStart);
+    const parsedEnd = Number(manualEnd);
+    const start = Number.isFinite(parsedStart) ? Math.max(0, parsedStart) : 0;
+    const end = Number.isFinite(parsedEnd) ? Math.max(start + 0.5, parsedEnd) : start + 2;
+    const newSentence = { id: `manual-${Date.now()}`, start, end, text };
+    const newIndex = sentences.length;
+    setSentences((prev) => [...prev, newSentence]);
+    setCurrentIndex(newIndex);
+    setManualText('');
+    setManualStart(String(end));
+    setManualEnd(String(end + 2));
+  }, [manualText, manualStart, manualEnd, sentences.length]);
 
   const handleStartRecording = useCallback(() => {
     const sentence = sentences[currentIndex];
@@ -254,6 +326,7 @@ function LanguageLearning() {
       const transcript = event.results?.[0]?.[0]?.transcript || '';
       setSpokenText(transcript);
       setScoreResult(scoreSpeech(sentence.text, transcript));
+      setPracticed((prev) => new Set(prev).add(currentIndex));
     };
     recognition.onerror = (event) => {
       setPracticeError(
@@ -294,10 +367,10 @@ function LanguageLearning() {
     [dictation]
   );
 
-  // Keyboard shortcuts (space = play/pause, a/b = set markers, r = reset)
+  // Keyboard shortcuts never capture keystrokes while the user is typing.
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) || e.target.isContentEditable) return;
       switch (e.key.toLowerCase()) {
         case ' ':
           e.preventDefault();
@@ -312,19 +385,41 @@ function LanguageLearning() {
         case 'r':
           handleResetRegion();
           break;
+        case 'n':
+          e.preventDefault();
+          handleNextSentence();
+          break;
+        case 'p':
+          e.preventDefault();
+          handlePreviousSentence();
+          break;
         case 'arrowleft':
           e.preventDefault();
-          handleStepFrame(-1);
+          if (youtubeSource && !file) handlePreviousSentence();
+          else handleStepFrame(-1);
           break;
         case 'arrowright':
           e.preventDefault();
-          handleStepFrame(1);
+          if (youtubeSource && !file) handleNextSentence();
+          else handleStepFrame(1);
+          break;
+        default:
           break;
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [toggleLoopPlay, handleSetStart, handleSetEnd, handleResetRegion, handleStepFrame]);
+  }, [
+    toggleLoopPlay,
+    handleSetStart,
+    handleSetEnd,
+    handleResetRegion,
+    handleStepFrame,
+    handleNextSentence,
+    handlePreviousSentence,
+    youtubeSource,
+    file,
+  ]);
 
   const subtitleRows = subtitleLines
     .split('\n')
@@ -362,14 +457,57 @@ function LanguageLearning() {
             </button>
           </nav>
           <div className="flex items-center gap-md">
-            <button className="font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low px-md py-sm rounded-lg transition-colors md:hidden">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="language-learning-mobile-nav"
+              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              className="inline-flex items-center gap-1.5 font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low px-md py-sm rounded-lg transition-colors md:hidden"
+            >
+              {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
               Menu
-            </button>
-            <button className="hidden md:inline font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low px-md py-sm rounded-lg transition-colors">
-              Sign In
             </button>
           </div>
         </div>
+        {mobileMenuOpen && (
+          <nav
+            id="language-learning-mobile-nav"
+            aria-label="Mobile navigation"
+            className="md:hidden border-t border-outline-variant bg-surface px-gutter py-sm"
+          >
+            <div className="flex flex-col max-w-max-width mx-auto">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  navigate('/audio');
+                }}
+                className="text-left px-md py-sm rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
+              >
+                Audio
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  navigate('/video');
+                }}
+                className="text-left px-md py-sm rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
+              >
+                Video
+              </button>
+              <button
+                type="button"
+                aria-current="page"
+                onClick={() => setMobileMenuOpen(false)}
+                className="text-left px-md py-sm rounded-lg font-label-md text-label-md text-primary bg-primary/10"
+              >
+                Language Learning
+              </button>
+            </div>
+          </nav>
+        )}
       </header>
 
       <main className="max-w-max-width mx-auto px-gutter pt-lg pb-xl">
@@ -453,19 +591,73 @@ function LanguageLearning() {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-lg">
               {/* Player column */}
               <div className="lg:col-span-2 space-y-2">
-                <VideoPlayer
-                  ref={videoRef}
-                  file={file}
-                  isPlaying={isPlaying}
-                  speed={speed}
-                  loopStart={regionStart}
-                  loopEnd={regionEnd}
-                  loopCount={loopCount}
-                  onTimeUpdate={handleTimeUpdate}
-                  onDurationChange={handleDurationChange}
-                  onEnded={handleVideoEnded}
-                  onReady={handleDurationChange}
-                />
+                {youtubeSource ? (
+                  <YouTubeSentencePlayer
+                    source={youtubeSource}
+                    loopStart={regionStart}
+                    loopEnd={regionEnd}
+                    loopEnabled={isPlaying}
+                    playbackRate={speed}
+                    onReady={(player) => {
+                      youtubePlayerRef.current = player;
+                    }}
+                  />
+                ) : (
+                  <VideoPlayer
+                    ref={videoRef}
+                    file={file}
+                    isPlaying={isPlaying}
+                    speed={speed}
+                    loopStart={regionStart}
+                    loopEnd={regionEnd}
+                    loopCount={loopCount}
+                    onTimeUpdate={handleTimeUpdate}
+                    onDurationChange={handleDurationChange}
+                    onEnded={handleVideoEnded}
+                    onReady={handleDurationChange}
+                  />
+                )}
+
+                {youtubeSource && (
+                  <div className="bg-surface-container-low border border-outline-variant rounded-xl p-sm space-y-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-label-sm text-on-surface-variant">
+                      <span className="font-mono-utility">
+                        A {formatTime(regionStart)} → B {formatTime(regionEnd)}
+                      </span>
+                      <label className="flex items-center gap-1.5">
+                        Speed
+                        <select
+                          value={speed}
+                          onChange={(e) => setSpeed(Number(e.target.value))}
+                          className="h-8 px-sm bg-surface-container-high border border-outline-variant rounded-lg text-on-surface outline-none"
+                          aria-label="YouTube playback speed"
+                        >
+                          <option value={0.5}>0.5×</option>
+                          <option value={0.75}>0.75×</option>
+                          <option value={1}>1×</option>
+                          <option value={1.25}>1.25×</option>
+                        </select>
+                      </label>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      <button type="button" onClick={handleSetStart} className="h-9 border border-outline-variant rounded-lg text-label-sm hover:bg-surface-container-high">
+                        Set A
+                      </button>
+                      <button type="button" onClick={handleSetEnd} className="h-9 border border-outline-variant rounded-lg text-label-sm hover:bg-surface-container-high">
+                        Set B
+                      </button>
+                      <button type="button" onClick={handleReplaySegment} className="h-9 bg-primary text-on-primary rounded-lg text-label-sm hover:opacity-90">
+                        Replay sentence
+                      </button>
+                      <button type="button" onClick={handleResetRegion} className="h-9 border border-outline-variant rounded-lg text-label-sm hover:bg-surface-container-high">
+                        Sentence bounds
+                      </button>
+                    </div>
+                    <p className="text-label-sm text-on-surface-variant">
+                      Keys: A/B set loop points, Space plays, N/P or ←/→ changes sentence.
+                    </p>
+                  </div>
+                )}
 
                 {file && (
                   <>
@@ -530,11 +722,14 @@ function LanguageLearning() {
                   </div>
                   {sentences.length === 0 ? (
                     <p className="text-label-sm text-on-surface-variant">
-                      Paste a YouTube link above to fetch its English captions and build a sentence list automatically.
-                      If captions are unavailable, set the loop points manually with A/B instead.
+                      Paste a YouTube link above to fetch its English captions and build a sentence list automatically,
+                      or add your own timed sentence below. YouTube sentences loop without uploading a file.
                     </p>
                   ) : (
                     <>
+                      <p className="text-label-sm text-on-surface-variant mb-sm" aria-live="polite">
+                        {practiced.size} of {sentences.length} practiced · Sentence {currentIndex + 1}
+                      </p>
                       <ol className="space-y-xs max-h-64 overflow-y-auto">
                         {sentences.map((sentence, index) => {
                           const key = sentence.id || index;
@@ -542,14 +737,23 @@ function LanguageLearning() {
                           return (
                             <li key={key} className="flex items-stretch gap-1">
                               <button
+                                ref={(node) => {
+                                  sentenceRefs.current[index] = node;
+                                }}
                                 onClick={() => loopSentence(index)}
+                                aria-current={index === currentIndex ? 'true' : undefined}
                                 className={`flex-1 min-w-0 text-left p-2 rounded-lg border transition-colors ${
                                   index === currentIndex
                                     ? 'border-primary bg-primary/10'
                                     : 'border-outline-variant hover:bg-surface-container-high'
                                 }`}
                               >
-                                <span className="text-label-sm text-on-surface-variant mr-2 font-mono-utility">
+                                <span className="inline-flex items-center text-label-sm text-on-surface-variant mr-2 font-mono-utility">
+                                  {practiced.has(index) ? (
+                                    <CheckCircle2 className="w-3.5 h-3.5 mr-1 text-primary" aria-label="Practiced" />
+                                  ) : (
+                                    <Circle className="w-3.5 h-3.5 mr-1 text-outline" aria-label="Not practiced" />
+                                  )}
                                   {formatTime(sentence.start)}
                                 </span>
                                 <span className="text-body-sm text-on-surface break-words">
@@ -577,28 +781,41 @@ function LanguageLearning() {
                           Practice: listen, then say the sentence aloud. Your browser's speech recognition compares your
                           words with the original.
                         </p>
-                        <div className="flex flex-col sm:flex-row gap-2">
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                           <button
+                            type="button"
+                            onClick={handlePreviousSentence}
+                            disabled={currentIndex <= 0}
+                            className="h-9 bg-surface-container-high border border-outline-variant rounded-lg text-xs font-medium hover:bg-surface-container transition-colors text-on-surface disabled:opacity-40 flex items-center justify-center gap-1"
+                          >
+                            <ChevronLeft className="w-3.5 h-3.5" />
+                            Previous
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => loopSentence(currentIndex)}
-                            disabled={!file || !sentences[currentIndex]}
-                            className="flex-1 h-9 bg-surface-container-high border border-outline-variant rounded-lg text-xs font-medium hover:bg-surface-container transition-colors text-on-surface disabled:opacity-40"
+                            disabled={(!file && !youtubeSource) || !sentences[currentIndex]}
+                            className="h-9 bg-surface-container-high border border-outline-variant rounded-lg text-xs font-medium hover:bg-surface-container transition-colors text-on-surface disabled:opacity-40"
                           >
                             Listen
                           </button>
                           <button
+                            type="button"
                             onClick={recording ? handleStopRecording : handleStartRecording}
                             disabled={!sentences[currentIndex]}
-                            className="flex-1 h-9 bg-primary text-on-primary rounded-lg text-xs font-medium hover:opacity-90 transition-opacity disabled:opacity-40 flex items-center justify-center gap-1.5"
+                            className="h-9 bg-primary text-on-primary rounded-lg text-xs font-medium hover:opacity-90 transition-opacity disabled:opacity-40 flex items-center justify-center gap-1.5"
                           >
                             <Mic className="w-3.5 h-3.5" />
-                            {recording ? 'Stop recording' : 'Record & compare'}
+                            {recording ? 'Stop' : 'Record'}
                           </button>
                           <button
+                            type="button"
                             onClick={handleNextSentence}
                             disabled={currentIndex >= sentences.length - 1}
-                            className="flex-1 h-9 bg-surface-container-high border border-outline-variant rounded-lg text-xs font-medium hover:bg-surface-container transition-colors text-on-surface disabled:opacity-40"
+                            className="h-9 bg-surface-container-high border border-outline-variant rounded-lg text-xs font-medium hover:bg-surface-container transition-colors text-on-surface disabled:opacity-40 flex items-center justify-center gap-1"
                           >
-                            Next sentence
+                            Next
+                            <ChevronRight className="w-3.5 h-3.5" />
                           </button>
                         </div>
                         {practiceError && (
@@ -606,32 +823,78 @@ function LanguageLearning() {
                             {practiceError}
                           </p>
                         )}
-                        {spokenText && (
+                        {(spokenText || scoreResult) && (
                           <div className="mt-xs text-label-sm">
-                            <p className="text-on-surface">You said: “{spokenText}”</p>
+                            {spokenText && <p className="text-on-surface">You said: “{spokenText}”</p>}
                             {scoreResult && (
-                              <>
-                                <p className="text-primary mt-xs">
-                                  Word accuracy: {Math.round(scoreResult.accuracy * 100)}% ({scoreResult.matched}/
-                                  {scoreResult.total} words)
+                              <div className="mt-sm">
+                                <p className="text-primary font-label-md">
+                                  Accuracy: {Math.round(scoreResult.accuracyPercent)}% ({scoreResult.matched}/
+                                  {scoreResult.total} original words matched)
                                 </p>
-                                <p className="mt-xs flex flex-wrap gap-x-2 gap-y-1">
+                                <p className="mt-xs flex flex-wrap gap-1.5" aria-label="Original sentence word results">
                                   {scoreResult.words.map((wordInfo, wordIndex) => (
                                     <span
                                       key={wordIndex}
-                                      className={wordInfo.matched ? 'text-primary' : 'text-error line-through'}
+                                      className={
+                                        wordInfo.matched
+                                          ? 'rounded bg-primary/10 px-1.5 py-0.5 text-primary'
+                                          : 'rounded bg-error/10 px-1.5 py-0.5 text-error line-through'
+                                      }
                                     >
                                       {wordInfo.word}
                                     </span>
                                   ))}
                                 </p>
-                              </>
+                                <p className="mt-xs text-on-surface-variant">
+                                  Green: matched · Red: missed or not recognized
+                                </p>
+                              </div>
                             )}
                           </div>
                         )}
                       </div>
                     </>
                   )}
+                  <div className="mt-sm pt-sm border-t border-outline-variant">
+                    <p className="text-label-sm text-on-surface-variant mb-xs">Add a manual sentence</p>
+                    <input
+                      type="text"
+                      value={manualText}
+                      onChange={(e) => setManualText(e.target.value)}
+                      placeholder="Sentence text"
+                      aria-label="Manual sentence text"
+                      className="w-full h-9 px-sm bg-surface-container-lowest border border-outline-variant rounded-lg text-body-sm text-on-surface outline-none focus:border-primary"
+                    />
+                    <div className="mt-xs grid grid-cols-[1fr_1fr_auto] gap-2">
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.1"
+                        value={manualStart}
+                        onChange={(e) => setManualStart(e.target.value)}
+                        aria-label="Manual sentence start in seconds"
+                        className="min-w-0 h-9 px-sm bg-surface-container-lowest border border-outline-variant rounded-lg text-body-sm text-on-surface outline-none focus:border-primary"
+                      />
+                      <input
+                        type="number"
+                        min="0.5"
+                        step="0.1"
+                        value={manualEnd}
+                        onChange={(e) => setManualEnd(e.target.value)}
+                        aria-label="Manual sentence end in seconds"
+                        className="min-w-0 h-9 px-sm bg-surface-container-lowest border border-outline-variant rounded-lg text-body-sm text-on-surface outline-none focus:border-primary"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleAddManualSentence}
+                        disabled={!manualText.trim()}
+                        className="h-9 px-sm bg-surface-container-high border border-outline-variant rounded-lg text-label-sm text-on-surface hover:bg-surface-container disabled:opacity-40"
+                      >
+                        Add
+                      </button>
+                    </div>
+                  </div>
                 </div>
 
                 <div className="bg-surface-container-low p-md rounded-xl border border-outline-variant">
