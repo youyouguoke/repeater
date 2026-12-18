@@ -27,7 +27,7 @@ import {
   formatTime,
   applyLanguageLearningSeo,
 } from '../lib/languageLearning';
-import { fetchYouTubeSentences } from '../lib/subtitles';
+import { fetchYouTubeSentences, extractVideoId } from '../lib/subtitles';
 import {
   scoreSpeech,
   sentencesToText,
@@ -38,6 +38,15 @@ import {
   loadPracticeState,
   savePracticeState,
 } from '../lib/languagePractice';
+import {
+  scoreDictation,
+  recordSentenceScore,
+  loadDictationProgress,
+  saveDictationProgress,
+  getSentenceProgress,
+  dictationResultsToText,
+  dictationResultsToCsv,
+} from '../lib/dictation';
 
 function LanguageLearning() {
   const navigate = useNavigate();
@@ -73,12 +82,19 @@ function LanguageLearning() {
   const [spokenText, setSpokenText] = useState('');
   const [scoreResult, setScoreResult] = useState(null);
   const [practiceError, setPracticeError] = useState('');
+  // Guided 5-minute session: current step (0 listen → 1 shadow → 2 check →
+  // 3 next), per-sentence dictation drafts/results, and the persisted
+  // dictation scores from src/lib/dictation.js.
+  const [guidedStep, setGuidedStep] = useState(0);
+  const [dictationBySentence, setDictationBySentence] = useState({});
+  const [dictationProgress, setDictationProgress] = useState(() => loadDictationProgress());
   const recognitionRef = useRef(null);
 
   const videoRef = useRef(null);
   const youtubePlayerRef = useRef(null);
   const sentenceRefs = useRef([]);
   const fileInputRef = useRef(null);
+  const dictationInputRef = useRef(null);
 
   useEffect(() => {
     trackPageview('/language-learning');
@@ -90,12 +106,45 @@ function LanguageLearning() {
     savePracticeState({ sentences, dictation, currentIndex });
   }, [sentences, dictation, currentIndex]);
 
+  // Active sentence and its in-memory dictation draft/result. Keys mirror the
+  // dictation library's scheme: the sentence id when present, else the index.
+  const activeSentence = sentences[currentIndex] || null;
+  const activeKey = activeSentence ? activeSentence.id ?? currentIndex : null;
+  const activeDictation = activeKey !== null ? dictationBySentence[activeKey] || null : null;
+  const dictationDraft = activeDictation?.draft || '';
+  const dictationResult = activeDictation?.result || null;
+  const sentenceProgress =
+    activeSentence && activeKey !== null ? getSentenceProgress(dictationProgress, activeKey) : null;
+
+  const setDictationEntry = useCallback((key, patch) => {
+    setDictationBySentence((prev) => ({ ...prev, [key]: { ...prev[key], ...patch } }));
+  }, []);
+
+  // A sentence counts as practiced once it was shadowed or dictated; the
+  // persisted dictation scores keep the marks across reloads.
+  const sentenceDone = useCallback(
+    (index) => {
+      const sentence = sentences[index];
+      if (!sentence) return false;
+      if (practiced.has(index)) return true;
+      const entry = getSentenceProgress(dictationProgress, sentence.id ?? index);
+      return entry.attempts > 0;
+    },
+    [sentences, practiced, dictationProgress]
+  );
+  const sessionDone = sentences.reduce(
+    (count, _sentence, index) => count + (sentenceDone(index) ? 1 : 0),
+    0
+  );
+  const sessionPercent = sentences.length > 0 ? Math.round((sessionDone / sentences.length) * 100) : 0;
+
   const resetPlayback = useCallback(() => {
     setIsPlaying(false);
     setCurrentTime(0);
     setRegionStart(0);
     setRegionEnd(0);
     setDictation('');
+    setGuidedStep(0);
   }, []);
 
   const handleFile = useCallback(
@@ -132,12 +181,22 @@ function LanguageLearning() {
       try {
         const result = await fetchYouTubeSentences(parsed.url);
         if (result.ok) {
-          setSentences(result.sentences);
+          // Namespace sentence ids with the video id so dictation scores in
+          // local progress never leak across different videos.
+          const videoId = extractVideoId(parsed.url) || parsed.url;
+          setSentences(
+            result.sentences.map((sentence, index) => ({
+              ...sentence,
+              id: `${videoId}:${sentence.id || index + 1}`,
+            }))
+          );
           setCurrentIndex(0);
+          setGuidedStep(0);
           setPracticed(new Set());
           setHiddenSentences({});
           setSpokenText('');
           setScoreResult(null);
+          setDictationBySentence({});
           setLinkStatus({
             tone: 'ok',
             text: `Captions loaded: ${result.sentences.length} sentences found. Click a sentence below to loop it in the YouTube player — no upload needed.`,
@@ -255,6 +314,7 @@ function LanguageLearning() {
       const sentence = sentences[index];
       if (!sentence) return;
       setCurrentIndex(index);
+      setGuidedStep(0);
       setSpokenText('');
       setScoreResult(null);
       setPracticeError('');
@@ -298,6 +358,7 @@ function LanguageLearning() {
     const newIndex = sentences.length;
     setSentences((prev) => [...prev, newSentence]);
     setCurrentIndex(newIndex);
+    setGuidedStep(0);
     setManualText('');
     setManualStart(String(end));
     setManualEnd(String(end + 2));
@@ -327,6 +388,7 @@ function LanguageLearning() {
       setSpokenText(transcript);
       setScoreResult(scoreSpeech(sentence.text, transcript));
       setPracticed((prev) => new Set(prev).add(currentIndex));
+      setGuidedStep(2);
     };
     recognition.onerror = (event) => {
       setPracticeError(
@@ -337,6 +399,7 @@ function LanguageLearning() {
     };
     recognition.onend = () => setRecording(false);
     recognitionRef.current = recognition;
+    setGuidedStep(1);
     setRecording(true);
     recognition.start();
   }, [currentIndex, sentences]);
@@ -344,6 +407,53 @@ function LanguageLearning() {
   const handleStopRecording = useCallback(() => {
     recognitionRef.current?.stop();
   }, []);
+
+  // Guided step actions: 1 listen → 2 shadow → 3 check → next sentence.
+  const handleListenStep = useCallback(() => {
+    loopSentence(currentIndex);
+  }, [currentIndex, loopSentence]);
+
+  const handleShadowStep = useCallback(() => {
+    if (recording) {
+      handleStopRecording();
+    } else {
+      handleStartRecording();
+    }
+  }, [recording, handleStartRecording, handleStopRecording]);
+
+  const handleCheckStep = useCallback(() => {
+    setGuidedStep(2);
+    dictationInputRef.current?.focus();
+  }, []);
+
+  // Per-sentence dictation: score the typed text against the original line
+  // and persist last/best score, attempts and history to local progress.
+  const handleCheckDictation = useCallback(() => {
+    const sentence = sentences[currentIndex];
+    const typed = dictationDraft.trim();
+    if (!sentence || !typed) return;
+    const result = scoreDictation(sentence.text, typed);
+    setDictationEntry(activeKey, { draft: dictationDraft, result });
+    const nextProgress = recordSentenceScore(dictationProgress, activeKey, result.score, { typed });
+    setDictationProgress(nextProgress);
+    saveDictationProgress(nextProgress);
+    setPracticed((prev) => new Set(prev).add(currentIndex));
+    setGuidedStep(3);
+  }, [sentences, currentIndex, dictationDraft, activeKey, dictationProgress, setDictationEntry]);
+
+  // Export the sentence list together with the stored dictation scores.
+  const handleExportDictationResults = useCallback(
+    (format) => {
+      downloadTextFile(
+        format === 'csv'
+          ? dictationResultsToCsv(sentences, dictationProgress)
+          : dictationResultsToText(sentences, dictationProgress),
+        `dictation-results.${format}`,
+        format === 'csv' ? 'text/csv' : 'text/plain'
+      );
+    },
+    [sentences, dictationProgress]
+  );
 
   const handleExportSentences = useCallback(
     (format) => {
@@ -385,6 +495,11 @@ function LanguageLearning() {
         case 'r':
           handleResetRegion();
           break;
+        case 'd':
+          e.preventDefault();
+          setGuidedStep(2);
+          dictationInputRef.current?.focus();
+          break;
         case 'n':
           e.preventDefault();
           handleNextSentence();
@@ -395,13 +510,13 @@ function LanguageLearning() {
           break;
         case 'arrowleft':
           e.preventDefault();
-          if (youtubeSource && !file) handlePreviousSentence();
-          else handleStepFrame(-1);
+          if (sentences.length > 0) handlePreviousSentence();
+          else if (!youtubeSource) handleStepFrame(-1);
           break;
         case 'arrowright':
           e.preventDefault();
-          if (youtubeSource && !file) handleNextSentence();
-          else handleStepFrame(1);
+          if (sentences.length > 0) handleNextSentence();
+          else if (!youtubeSource) handleStepFrame(1);
           break;
         default:
           break;
@@ -419,6 +534,7 @@ function LanguageLearning() {
     handlePreviousSentence,
     youtubeSource,
     file,
+    sentences.length,
   ]);
 
   const subtitleRows = subtitleLines
@@ -704,7 +820,7 @@ function LanguageLearning() {
                       Sentence List
                     </p>
                     {sentences.length > 0 && (
-                      <div className="flex gap-md">
+                      <div className="flex flex-wrap gap-md">
                         <button
                           onClick={() => handleExportSentences('txt')}
                           className="text-label-sm text-primary hover:underline"
@@ -717,6 +833,18 @@ function LanguageLearning() {
                         >
                           Export CSV
                         </button>
+                        <button
+                          onClick={() => handleExportDictationResults('txt')}
+                          className="text-label-sm text-primary hover:underline"
+                        >
+                          Export scores TXT
+                        </button>
+                        <button
+                          onClick={() => handleExportDictationResults('csv')}
+                          className="text-label-sm text-primary hover:underline"
+                        >
+                          Export scores CSV
+                        </button>
                       </div>
                     )}
                   </div>
@@ -728,11 +856,13 @@ function LanguageLearning() {
                   ) : (
                     <>
                       <p className="text-label-sm text-on-surface-variant mb-sm" aria-live="polite">
-                        {practiced.size} of {sentences.length} practiced · Sentence {currentIndex + 1}
+                        {sessionDone} of {sentences.length} practiced · Sentence {currentIndex + 1}
                       </p>
                       <ol className="space-y-xs max-h-64 overflow-y-auto">
                         {sentences.map((sentence, index) => {
                           const key = sentence.id || index;
+                          const done = sentenceDone(index);
+                          const scoreEntry = getSentenceProgress(dictationProgress, sentence.id ?? index);
                           const hidden = !!hiddenSentences[key];
                           return (
                             <li key={key} className="flex items-stretch gap-1">
@@ -749,12 +879,15 @@ function LanguageLearning() {
                                 }`}
                               >
                                 <span className="inline-flex items-center text-label-sm text-on-surface-variant mr-2 font-mono-utility">
-                                  {practiced.has(index) ? (
+                                  {done ? (
                                     <CheckCircle2 className="w-3.5 h-3.5 mr-1 text-primary" aria-label="Practiced" />
                                   ) : (
                                     <Circle className="w-3.5 h-3.5 mr-1 text-outline" aria-label="Not practiced" />
                                   )}
                                   {formatTime(sentence.start)}
+                                  {scoreEntry.bestScore !== null && (
+                                    <span className="ml-1 font-medium text-primary">{scoreEntry.bestScore}%</span>
+                                  )}
                                 </span>
                                 <span className="text-body-sm text-on-surface break-words">
                                   {hidden ? '••••••••' : sentence.text}
@@ -776,47 +909,190 @@ function LanguageLearning() {
                           );
                         })}
                       </ol>
+                      {/* Guided 5-minute session: listen → shadow → check → next sentence */}
                       <div className="mt-sm border-t border-outline-variant pt-sm">
-                        <p className="text-label-sm text-on-surface-variant mb-xs">
-                          Practice: listen, then say the sentence aloud. Your browser's speech recognition compares your
-                          words with the original.
+                        <div className="flex flex-wrap items-center justify-between gap-y-1 mb-xs">
+                          <p className="font-label-md text-label-md text-on-surface">Guided 5-minute practice</p>
+                          <span className="flex items-center gap-md text-label-sm text-on-surface-variant">
+                            <span aria-live="polite">
+                              Sentence {currentIndex + 1} of {sentences.length}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => loopSentence(0)}
+                              className="text-label-sm text-primary hover:underline"
+                            >
+                              Restart
+                            </button>
+                          </span>
+                        </div>
+                        <p className="text-label-sm text-on-surface-variant mb-sm">
+                          Repeat this sequence daily — about 30 seconds per sentence, a full pass in roughly five
+                          minutes: listen to the loop, shadow it aloud, check your dictation score, then move to the
+                          next sentence.
                         </p>
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <div className="grid grid-cols-3 gap-2">
+                          <button
+                            type="button"
+                            onClick={handleListenStep}
+                            disabled={!file && !youtubeSource}
+                            aria-current={guidedStep === 0 ? 'step' : undefined}
+                            className={`h-10 border rounded-lg text-xs font-medium transition-colors flex items-center justify-center gap-1 disabled:opacity-40 ${
+                              guidedStep === 0
+                                ? 'border-primary bg-primary/10 text-primary'
+                                : 'border-outline-variant bg-surface-container-high text-on-surface hover:bg-surface-container'
+                            }`}
+                          >
+                            <Play className="w-3.5 h-3.5" />
+                            1. Listen
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleShadowStep}
+                            aria-current={guidedStep === 1 ? 'step' : undefined}
+                            className={`h-10 rounded-lg text-xs font-medium transition-colors flex items-center justify-center gap-1.5 ${
+                              recording
+                                ? 'bg-primary text-on-primary hover:opacity-90'
+                                : guidedStep === 1
+                                  ? 'border border-primary bg-primary/10 text-primary'
+                                  : 'border border-outline-variant bg-surface-container-high text-on-surface hover:bg-surface-container'
+                            }`}
+                          >
+                            <Mic className="w-3.5 h-3.5" />
+                            {recording ? 'Stop' : '2. Shadow'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleCheckStep}
+                            aria-current={guidedStep === 2 ? 'step' : undefined}
+                            className={`h-10 border rounded-lg text-xs font-medium transition-colors flex items-center justify-center gap-1 ${
+                              guidedStep === 2
+                                ? 'border-primary bg-primary/10 text-primary'
+                                : 'border-outline-variant bg-surface-container-high text-on-surface hover:bg-surface-container'
+                            }`}
+                          >
+                            <PencilLine className="w-3.5 h-3.5" />
+                            3. Check
+                          </button>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2 mt-2">
                           <button
                             type="button"
                             onClick={handlePreviousSentence}
                             disabled={currentIndex <= 0}
-                            className="h-9 bg-surface-container-high border border-outline-variant rounded-lg text-xs font-medium hover:bg-surface-container transition-colors text-on-surface disabled:opacity-40 flex items-center justify-center gap-1"
+                            className="h-10 bg-surface-container-high border border-outline-variant rounded-lg text-xs font-medium hover:bg-surface-container transition-colors text-on-surface disabled:opacity-40 flex items-center justify-center gap-1"
                           >
                             <ChevronLeft className="w-3.5 h-3.5" />
                             Previous
                           </button>
                           <button
                             type="button"
-                            onClick={() => loopSentence(currentIndex)}
-                            disabled={(!file && !youtubeSource) || !sentences[currentIndex]}
-                            className="h-9 bg-surface-container-high border border-outline-variant rounded-lg text-xs font-medium hover:bg-surface-container transition-colors text-on-surface disabled:opacity-40"
-                          >
-                            Listen
-                          </button>
-                          <button
-                            type="button"
-                            onClick={recording ? handleStopRecording : handleStartRecording}
-                            disabled={!sentences[currentIndex]}
-                            className="h-9 bg-primary text-on-primary rounded-lg text-xs font-medium hover:opacity-90 transition-opacity disabled:opacity-40 flex items-center justify-center gap-1.5"
-                          >
-                            <Mic className="w-3.5 h-3.5" />
-                            {recording ? 'Stop' : 'Record'}
-                          </button>
-                          <button
-                            type="button"
                             onClick={handleNextSentence}
                             disabled={currentIndex >= sentences.length - 1}
-                            className="h-9 bg-surface-container-high border border-outline-variant rounded-lg text-xs font-medium hover:bg-surface-container transition-colors text-on-surface disabled:opacity-40 flex items-center justify-center gap-1"
+                            aria-current={guidedStep === 3 ? 'step' : undefined}
+                            className={`h-10 border rounded-lg text-xs font-medium transition-colors text-on-surface disabled:opacity-40 flex items-center justify-center gap-1 ${
+                              guidedStep === 3
+                                ? 'border-primary bg-primary/10 text-primary'
+                                : 'border-outline-variant bg-surface-container-high hover:bg-surface-container'
+                            }`}
                           >
-                            Next
+                            Next sentence
                             <ChevronRight className="w-3.5 h-3.5" />
                           </button>
+                        </div>
+                        <p className="mt-xs text-label-sm text-on-surface-variant">
+                          Keyboard: ←/→ switch sentences · Enter checks the dictation · D jumps to the dictation box.
+                        </p>
+                        <div className="mt-sm">
+                          <div className="flex items-center justify-between text-label-sm text-on-surface-variant mb-1">
+                            <span>Session progress</span>
+                            <span>
+                              {sessionDone} / {sentences.length} sentences ({sessionPercent}%)
+                            </span>
+                          </div>
+                          <div
+                            className="h-2 bg-surface-container-high rounded-full overflow-hidden"
+                            role="progressbar"
+                            aria-label="Guided session progress"
+                            aria-valuemin={0}
+                            aria-valuemax={sentences.length}
+                            aria-valuenow={sessionDone}
+                            aria-valuetext={`${sessionDone} of ${sentences.length} sentences practiced`}
+                          >
+                            <div
+                              className="h-full bg-primary rounded-full transition-all duration-300"
+                              style={{ width: `${sessionPercent}%` }}
+                            />
+                          </div>
+                        </div>
+                        <div className="mt-sm">
+                          <label
+                            htmlFor="guided-dictation-input"
+                            className="block text-label-sm text-on-surface-variant mb-1"
+                          >
+                            Dictation — type the current sentence from memory, then check the score
+                          </label>
+                          <div className="flex flex-col sm:flex-row gap-2">
+                            <input
+                              id="guided-dictation-input"
+                              ref={dictationInputRef}
+                              type="text"
+                              value={dictationDraft}
+                              onChange={(e) => setDictationEntry(activeKey, { draft: e.target.value })}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  e.preventDefault();
+                                  handleCheckDictation();
+                                }
+                              }}
+                              placeholder="Type the sentence you hear…"
+                              className="flex-1 min-w-0 h-10 px-sm bg-surface-container-lowest border border-outline-variant rounded-lg text-body-sm text-on-surface outline-none focus:border-primary"
+                            />
+                            <button
+                              type="button"
+                              onClick={handleCheckDictation}
+                              disabled={!dictationDraft.trim()}
+                              className="h-10 px-md bg-primary text-on-primary rounded-lg text-xs font-medium hover:opacity-90 transition-opacity disabled:opacity-40 flex items-center justify-center gap-1.5"
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              Check score
+                            </button>
+                          </div>
+                          {sentenceProgress && sentenceProgress.attempts > 0 && (
+                            <p className="mt-xs text-label-sm text-on-surface-variant">
+                              This sentence: last {sentenceProgress.lastScore ?? '–'}% · best{' '}
+                              {sentenceProgress.bestScore ?? '–'}% · {sentenceProgress.attempts}{' '}
+                              {sentenceProgress.attempts === 1 ? 'attempt' : 'attempts'}
+                            </p>
+                          )}
+                          {dictationResult && (
+                            <div className="mt-xs text-label-sm">
+                              <p className="text-primary font-label-md">
+                                Dictation score: {dictationResult.score}% ({dictationResult.matched}/
+                                {dictationResult.total} original words matched, {dictationResult.typedTotal} typed)
+                              </p>
+                              <p
+                                className="mt-xs flex flex-wrap gap-1.5"
+                                aria-label="Original sentence dictation results"
+                              >
+                                {dictationResult.words.map((wordInfo, wordIndex) => (
+                                  <span
+                                    key={wordIndex}
+                                    className={
+                                      wordInfo.matched
+                                        ? 'rounded bg-primary/10 px-1.5 py-0.5 text-primary'
+                                        : 'rounded bg-error/10 px-1.5 py-0.5 text-error line-through'
+                                    }
+                                  >
+                                    {wordInfo.word}
+                                  </span>
+                                ))}
+                              </p>
+                              <p className="mt-xs text-on-surface-variant">
+                                Green: matched · Red: missed or mistyped · Edit and press Enter to check again
+                              </p>
+                            </div>
+                          )}
                         </div>
                         {practiceError && (
                           <p className="mt-xs text-label-sm text-error" role="alert">
@@ -852,6 +1128,11 @@ function LanguageLearning() {
                               </div>
                             )}
                           </div>
+                        )}
+                        {currentIndex >= sentences.length - 1 && (
+                          <p className="mt-xs text-label-sm text-on-surface-variant">
+                            End of the list — press Restart for another 5-minute round, or add sentences below.
+                          </p>
                         )}
                       </div>
                     </>
