@@ -215,3 +215,17 @@ div[style*="cursor: ew-resize"]:hover::after {
   transform: translate(-50%, -50%) scale(1.1);
   box-shadow: 0 0 12px rgba(250, 204, 21, 0.6);
 }
+
+/* --- Keyboard focus visibility ---
+/* The guided practice flow on /language-learning is keyboard-operable
+/* (Enter checks the dictation, arrow keys switch sentences, D focuses the
+/* dictation box), so every control keeps a clearly visible focus ring. */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
