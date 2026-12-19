@@ -233,8 +233,6 @@
         function loadAds() {
           if (window.__adsLoaded) return;
           window.__adsLoaded = true;
-          // Social Bar (kept from before).
-          addScript('https://bauval.org/14/1ee260fde968a40c38169bdd6bbd3f3c');
           // Native Banner: upgrade the deferred (text/plain) placeholder script.
           var native = document.querySelector('script[type="text/plain"][data-ad-native]');
           if (native) {

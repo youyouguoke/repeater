@@ -118,7 +118,7 @@
         <p>© 2026 Audio Repeater Online. All rights reserved.</p>
         <p><a href="/">Home</a> | <a href="/audio-repeater">Audio Repeater</a> | <a href="/repeat-mp3-online">Repeat MP3</a> | <a href="/loop-audio-online">Loop Audio</a></p>
     </footer>
-    <!-- Ads loader: injects all ad units (social bar, native banner, responsive banner,
+    <!-- Ads loader: injects all ad units (native banner, responsive banner,
          300x250 banner) only after the page has rendered, so a slow or blocked ad
          network can never hold first render. -->
     <script>
@@ -142,7 +142,6 @@
         function loadAds() {
           if (window.__adsLoaded) return;
           window.__adsLoaded = true;
-          addScript(document.body, 'https://bauval.org/14/1ee260fde968a40c38169bdd6bbd3f3c');
           addScript(document.body, 'https://bauval.org/21/5a7f83d3dd3a7968736acd998160b76b');
           var isMobile = window.matchMedia('(max-width: 767px)').matches;
           var responsive = isMobile
