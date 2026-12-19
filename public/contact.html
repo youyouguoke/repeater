@@ -287,31 +287,5 @@
             </div>
         </div>
     </footer>
-    <!-- Ads loader: injects both ad scripts (popunder in head, social bar in body) only after
-         the page has rendered, so a slow or blocked ad network can never hold first render. -->
-    <script>
-      (function () {
-        var ads = [
-          { src: 'https://bauval.org/14/1ee260fde968a40c38169bdd6bbd3f3c', parent: 'body' }
-        ];
-        function loadAds() {
-          if (window.__adsLoaded) return;
-          window.__adsLoaded = true;
-          ads.forEach(function (ad) {
-            var s = document.createElement('script');
-            s.setAttribute('data-cfasync', 'false');
-            s.async = true;
-            s.src = ad.src;
-            (ad.parent === 'head' ? document.head : document.body).appendChild(s);
-          });
-        }
-        if (document.readyState === 'complete') {
-          loadAds();
-        } else {
-          window.addEventListener('load', loadAds, { once: true });
-          setTimeout(loadAds, 3000);
-        }
-      })();
-    </script>
 </body>
 </html>
