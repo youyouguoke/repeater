@@ -1022,23 +1022,13 @@
         });
       });
     </script>
-    <!-- Ads loader: injects both ad scripts (popunder in head, social bar in body) only after
-         the page has rendered, so a slow or blocked ad network can never hold first render. -->
+    <!-- Ads loader: injects the responsive banner script only after the page has
+         rendered, so a slow or blocked ad network can never hold first render. -->
     <script>
       (function () {
-        var ads = [
-          { src: 'https://bauval.org/14/1ee260fde968a40c38169bdd6bbd3f3c', parent: 'body' }
-        ];
         function loadAds() {
           if (window.__adsLoaded) return;
           window.__adsLoaded = true;
-          ads.forEach(function (ad) {
-            var s = document.createElement('script');
-            s.setAttribute('data-cfasync', 'false');
-            s.async = true;
-            s.src = ad.src;
-            (ad.parent === 'head' ? document.head : document.body).appendChild(s);
-          });
           loadBanner();
         }
         // Responsive banner: only the container visible at the current viewport
