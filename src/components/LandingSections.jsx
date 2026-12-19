@@ -41,6 +41,14 @@ const faqs = [
     q: 'Does the repeater work without installing anything?',
     a: 'Yes. The repeater runs entirely in your browser — nothing to download or install, no account needed, and every file is processed locally on your device.',
   },
+  {
+    q: 'Which file formats does the repeater support?',
+    a: 'For audio: MP3, WAV, M4A, AAC and OGG. For video: MP4, WebM, MOV and M4V. If your browser can play it, the repeater can loop it.',
+  },
+  {
+    q: 'Can I repeat a section more than once?',
+    a: 'Yes. Choose a repeat count of 1x, 5x, 10x or let it loop infinitely until you press stop, at any speed from 0.5x to 2x.',
+  },
 ];
 
 export default function LandingSections() {
@@ -52,6 +60,10 @@ export default function LandingSections() {
 
   return (
     <div className="landing-sections">
+      {/* H1 下的一句工具提示 */}
+      <p className="text-center text-body-md text-on-surface-variant mb-lg px-gutter">
+        本站循环工具：粘贴文件或链接，设起止点，按任意倍速循环任意次数，浏览器内完成。
+      </p>
       {/* 第一屏：拖入音频，出现波形与循环点 */}
       <section className="mb-xl">
         <div className="signature-bg border border-outline-variant rounded-xl p-lg md:p-xl text-center">
@@ -76,18 +88,18 @@ export default function LandingSections() {
 
       {/* 实际例子：20 秒片段循环 3 次 */}
       <section className="mb-xl">
-        <h2 className="font-headline-md text-headline-md text-on-surface mb-lg text-center">A worked example: a 20-second clip looped 3 times</h2>
+        <h2 className="font-headline-md text-headline-md text-on-surface mb-lg text-center">Checked example: a 10-second clip repeated 5 times = 50 seconds</h2>
         <div className="max-w-3xl mx-auto p-md bg-surface border border-outline-variant rounded-xl flex items-start gap-md">
           <div className="w-12 h-12 rounded-lg bg-surface-container-high flex items-center justify-center flex-shrink-0">
             <Play className="w-6 h-6 text-primary" />
           </div>
           <div>
-            <p className="font-label-md text-label-md text-on-surface mb-xs">How a 20-second loop works in practice</p>
+            <p className="font-label-md text-label-md text-on-surface mb-xs">How a 10-second loop works in practice</p>
             <p className="text-body-md text-on-surface-variant">
-              Suppose a guitar phrase in your track runs from 00:31.5 to 00:51.5 — exactly 20 seconds. Load the file, set marker A at 00:31.5
-              and marker B at 00:51.5, choose a loop count of 3, and press play. The repeater plays those 20 seconds, jumps back to A, and
-              plays the phrase again — three times in total, 60 seconds of seamless practice — then stops. Want it slower? Drop the speed to 0.75x
-              and run the same 20-second loop 3 more times without changing the pitch.
+              Suppose a guitar phrase in your track runs from 00:31.0 to 00:41.0 — exactly 10 seconds. Load the file, set marker A at 00:31.0
+              and marker B at 00:41.0, choose a repeat count of 5, and press play. The repeater plays those 10 seconds, jumps back to A, and
+              plays the phrase again — five times in total, 50 seconds of seamless practice — then stops. Want it slower? Drop the speed to 0.75x
+              and run the same 10-second loop 5 more times without changing the pitch.
               If you are working with a video file instead of audio, our <a href="/video" className="text-primary hover:underline">video repeater</a> lets you loop any section of a clip the same way.
             </p>
           </div>
@@ -128,7 +140,48 @@ export default function LandingSections() {
         </div>\        <p className="text-center mt-md text-body-md text-on-surface-variant">
           Every repeater on this site is <strong>free</strong>, needs <strong>no install or account</strong>, and processes your files <strong>locally in the browser</strong> — nothing is uploaded to a server.
         </p>
+        <p className="text-center mt-md text-body-md text-on-surface-variant">
+          Need to repeat a segment of a YouTube video? Our <a href="/youtube" className="text-primary hover:underline">youtube repeater</a> loops any part of a video right in your browser.
+        </p>
       </section>
+
+      {/* Repeater vs. looping 对比 */}
+      <section className="mb-xl">
+        <h2 className="font-headline-md text-headline-md text-on-surface mb-lg text-center">Repeater vs. looping</h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-md max-w-3xl mx-auto">
+          <div className="p-md bg-surface border border-outline-variant rounded-xl">
+            <p className="font-label-md text-label-md text-on-surface mb-xs">Looping the whole file</p>
+            <p className="text-body-md text-on-surface-variant">A standard player loop replays the entire track from start to finish. Fine for background listening, useless for drilling one tricky bar.</p>
+          </div>
+          <div className="p-md bg-surface border border-outline-variant rounded-xl">
+            <p className="font-label-md text-label-md text-on-surface mb-xs">A repeater with A/B points</p>
+            <p className="text-body-md text-on-surface-variant">A repeater plays only the section you mark, for the exact count you choose, at any speed from 0.5x to 2x — so you can drill a single phrase until it is automatic.</p>
+          </div>
+        </div>
+      </section>
+
+      {/* Steps: paste / set start & end / count & speed */}
+      <section className="mb-xl">
+        <h2 className="font-headline-md text-headline-md text-on-surface mb-lg text-center">Repeat any section in three steps</h2>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-md">
+          <div className="p-md bg-surface border border-outline-variant rounded-xl">
+            <p className="font-label-md text-label-md text-on-surface mb-xs">1. Paste your file or link</p>
+            <p className="text-body-md text-on-surface-variant">Drop an MP3, WAV, M4A, AAC or OGG file onto the tool above, or paste a link on the matching repeater page.</p>
+          </div>
+          <div className="p-md bg-surface border border-outline-variant rounded-xl">
+            <p className="font-label-md text-label-md text-on-surface mb-xs">2. Set start &amp; end</p>
+            <p className="text-body-md text-on-surface-variant">Set marker A at the start of the passage and marker B at the end. Nudge them for frame-accurate precision.</p>
+          </div>
+          <div className="p-md bg-surface border border-outline-variant rounded-xl">
+            <p className="font-label-md text-label-md text-on-surface mb-xs">3. Choose count &amp; speed</p>
+            <p className="text-body-md text-on-surface-variant">Pick a repeat count — 1x, 5x, 10x or infinite — and any speed from 0.5x to 2x, then press play.</p>
+          </div>
+        </div>
+      </section>
+
+      <p className="text-center mb-xl text-body-md text-on-surface-variant px-gutter">
+        Practicing an instrument? Our <a href="/audio-repeater-for-music-practice" className="text-primary hover:underline">music practice looper</a> guide shows a full three-step practice routine.
+      </p>
 
       {/* 三步循环一段音频 */}
       <section className="mb-xl">
