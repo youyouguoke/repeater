@@ -36,6 +36,16 @@ export const videoPage = {
     'Loop video sections online with this free video repeater. Paste or drop a video file, set start and end time, and repeat part of a video at any speed — a browser-based video looper with no upload.',
 };
 
+// Copy for the /language-learning route (intensive listening / sentence
+// looping practice). The page applies this title and description itself and
+// keeps them consistent with the body copy below the tool.
+export const languageLearningPage = {
+  title: 'Language Learning with Video — Intensive Listening Practice | Online Repeater',
+  h1: 'Learn English by Intensive Listening',
+  description:
+    'Practice intensive listening with any English video: paste a link, fetch subtitles, loop sentences, and train shadowing and dictation practice in your browser. Free, no upload.',
+};
+
 // Reads analyticsTags from the site's settings route. Resolves null when the
 // route is unconfigured, unavailable or malformed: analytics must never break
 // the page.
