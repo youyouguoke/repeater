@@ -139,6 +139,22 @@
         },
         {
           "@type": "Question",
+          "name": "Does looping affect the video quality?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. The repeater plays the video through the official YouTube IFrame API, so each loop runs at the same quality the video offers on YouTube, up to what your device and connection support."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I use the YouTube repeater offline?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. The repeater streams video through the official YouTube player, so it needs an internet connection. Nothing is downloaded, stored, or cached on your device."
+          }
+        },
+        {
+          "@type": "Question",
           "name": "Can I download or store YouTube videos with this tool?",
           "acceptedAnswer": {
             "@type": "Answer",
@@ -245,6 +261,9 @@
         <h1 class="text-3xl md:text-4xl font-semibold text-on-surface mb-10 max-w-3xl mx-auto leading-tight tracking-tight">
           YouTube Looper
         </h1>
+        <p class="text-sm text-on-surface-variant max-w-2xl mx-auto leading-relaxed mb-4">
+          Built-in YouTube loop tool: paste a link, set A/B start and end points, choose loop count and speed — all done in your browser.
+        </p>
         <p class="text-base text-on-surface-variant max-w-2xl mx-auto leading-relaxed">
           Loop any part of a YouTube video instantly with this YouTube Repeater. Paste a link, set start and end points, and the youtube repeat runs automatically. Perfect for language learning, music practice, dance practice, and tutorials.
         </p>
@@ -565,6 +584,15 @@
           <p>
             The youtube looper at the top of this page is a fully working YouTube repeater. Paste any YouTube link, set a start and end point, and the section loops for as long as you want — that is all a youtube repeat tool needs to do. Whether you type "youtuberepeater" or "youtube repeater" into a search box, you end up here: a free tool that runs entirely in your browser.
           </p>
+          <div class="mt-8 bg-surface border border-outline-variant rounded-xl p-6 text-left">
+            <p class="font-medium text-on-surface mb-1">&#10003; Checked example: loop 0:12&ndash;0:20 of the sample talk 10 times</p>
+            <p class="text-sm text-on-surface-variant leading-relaxed">
+              Load the TED Talk example above, set marker A at <strong class="text-on-surface">0:12</strong> and marker B at <strong class="text-on-surface">0:20</strong>, and choose the <strong class="text-on-surface">10x</strong> repeat count. The 8-second segment repeats 10 times in a row — 80 seconds of focused practice on one passage. Drop the speed to 0.5x and each pass takes 16 seconds, giving your ear twice the time. The A/B readouts under the timeline confirm your points as you go.
+            </p>
+          </div>
+          <p class="mt-6">
+            Practicing with your own recordings instead of YouTube? The <a href="/audio-repeater-for-music-practice" class="text-primary font-medium hover:underline">music practice looper</a> loops audio files with the same A/B points, repeat counts, and speed control.
+          </p>
         </div>
 
         <!-- Three Steps -->
@@ -776,6 +804,24 @@
             </button>
             <div class="faq-content hidden px-4 pb-4 text-sm text-on-surface-variant border-t border-outline-variant pt-4">
               Yes. Open repeater.online/youtube in Safari on iPhone or Chrome on Android, paste the link, set the A/B markers with touch, and the section loops. Nothing needs to be installed from the App Store or Play Store.
+            </div>
+          </div>
+          <div class="border border-outline-variant rounded-xl overflow-hidden">
+            <button class="faq-toggle w-full flex justify-between items-center p-4 text-left">
+              <span class="font-medium text-on-surface">Does looping affect the video quality?</span>
+              <span class="material-symbols-outlined text-on-surface-variant transition-transform">expand_more</span>
+            </button>
+            <div class="faq-content hidden px-4 pb-4 text-sm text-on-surface-variant border-t border-outline-variant pt-4">
+              No. The repeater plays the video through the official YouTube IFrame API, so each loop runs at the same quality the video offers on YouTube, up to what your device and connection support.
+            </div>
+          </div>
+          <div class="border border-outline-variant rounded-xl overflow-hidden">
+            <button class="faq-toggle w-full flex justify-between items-center p-4 text-left">
+              <span class="font-medium text-on-surface">Can I use the YouTube repeater offline?</span>
+              <span class="material-symbols-outlined text-on-surface-variant transition-transform">expand_more</span>
+            </button>
+            <div class="faq-content hidden px-4 pb-4 text-sm text-on-surface-variant border-t border-outline-variant pt-4">
+              No. The repeater streams video through the official YouTube player, so it needs an internet connection. Nothing is downloaded, stored, or cached on your device.
             </div>
           </div>
           <div class="border border-outline-variant rounded-xl overflow-hidden">
