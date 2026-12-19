@@ -464,6 +464,9 @@ function App() {
             <p>
               Whether you're a professional transcriptionist, a dedicated musician, or a student learning a new language, the ability to manipulate audio playback—adjusting speed and isolating segments—is an essential utility for high-performance learning and work.
             </p>
+            <p>
+              Working with YouTube videos instead of local files? Our dedicated guide explains what a <a href="/youtuberepeater" className="text-primary hover:underline">YouTube repeater</a> is and how to loop any part of a YouTube video step by step.
+            </p>
           </div>
         </div>
       </section>
