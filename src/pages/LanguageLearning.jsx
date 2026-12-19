@@ -21,12 +21,8 @@ import VideoTimeline from '../components/VideoTimeline';
 import VideoControlDeck from '../components/VideoControlDeck';
 import YouTubeSentencePlayer from '../components/YouTubeSentencePlayer';
 import { trackEvent, trackPageview, EVENTS } from '../lib/analytics';
-import {
-  parseVideoLink,
-  fetchVideoAsFile,
-  formatTime,
-  applyLanguageLearningSeo,
-} from '../lib/languageLearning';
+import { parseVideoLink, fetchVideoAsFile, formatTime } from '../lib/languageLearning';
+import { languageLearningPage } from '../lib/site-config';
 import { fetchYouTubeSentences, extractVideoId } from '../lib/subtitles';
 import {
   scoreSpeech,
@@ -47,6 +43,27 @@ import {
   dictationResultsToText,
   dictationResultsToCsv,
 } from '../lib/dictation';
+
+// FAQ content is also rendered as FAQPage JSON-LD so search engines can
+// extract the question/answer pairs.
+const FAQ_ITEMS = [
+  {
+    q: 'How do I loop a single sentence from a YouTube video?',
+    a: 'Paste the YouTube link into the tool above and press Load. The page fetches the English captions and builds a sentence list with timestamps. Click any sentence and the player jumps to it and loops that sentence automatically; you can fine-tune the A and B loop points at any time.',
+  },
+  {
+    q: 'How does shadowing practice work?',
+    a: 'Shadowing means speaking along with the audio almost simultaneously. Loop one sentence, listen to it a few times, then speak over the loop, copying the rhythm, stress and intonation. The built-in microphone check listens to your attempt and scores how many words of the original sentence it recognized.',
+  },
+  {
+    q: 'Can I practice offline or with local video files?',
+    a: 'Yes. Upload an MP4, WebM or MOV file and everything — looping, subtitles, shadowing and dictation — runs locally in your browser, so it keeps working without a network once the page is loaded. Your file never leaves your device.',
+  },
+  {
+    q: 'Which browsers support the speech recognition scoring?',
+    a: 'The microphone-based shadowing check uses the Web Speech API, currently available in Chrome and Edge. In other browsers you can still loop sentences, show subtitles and do typing-based dictation practice; only the spoken scoring is unavailable.',
+  },
+];
 
 function LanguageLearning() {
   const navigate = useNavigate();
@@ -96,9 +113,38 @@ function LanguageLearning() {
   const fileInputRef = useRef(null);
   const dictationInputRef = useRef(null);
 
+  // Route SEO from src/lib/site-config.js (title/description kept consistent
+  // with the page copy) plus FAQPage structured data from FAQ_ITEMS.
   useEffect(() => {
     trackPageview('/language-learning');
-    return applyLanguageLearningSeo();
+    const previousTitle = document.title;
+    document.title = languageLearningPage.title;
+    let descriptionTag = document.querySelector('meta[name="description"]');
+    const previousDescription = descriptionTag ? descriptionTag.getAttribute('content') : null;
+    if (!descriptionTag) {
+      descriptionTag = document.createElement('meta');
+      descriptionTag.setAttribute('name', 'description');
+      document.head.appendChild(descriptionTag);
+    }
+    descriptionTag.setAttribute('content', languageLearningPage.description);
+    const faqLd = document.createElement('script');
+    faqLd.type = 'application/ld+json';
+    faqLd.textContent = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: FAQ_ITEMS.map((item) => ({
+        '@type': 'Question',
+        name: item.q,
+        acceptedAnswer: { '@type': 'Answer', text: item.a },
+      })),
+    });
+    document.head.appendChild(faqLd);
+    return () => {
+      document.title = previousTitle;
+      if (previousDescription === null) descriptionTag.remove();
+      else descriptionTag.setAttribute('content', previousDescription);
+      faqLd.remove();
+    };
   }, []);
 
   // Persist the sentence list, dictation text and current progress across reloads.
@@ -1297,7 +1343,52 @@ function LanguageLearning() {
           </div>
         </section>
 
-        {/* Section 2: Three-step shadowing */}
+        {/* Section 2: Step-by-step intensive listening routine */}
+        <section className="mb-lg">
+          <h2 className="font-headline-md text-headline-sm text-on-surface mb-md text-center">
+            How to practice intensive listening, step by step
+          </h2>
+          <div className="max-w-3xl mx-auto space-y-sm">
+            <div className="p-md bg-surface border border-outline-variant rounded-xl">
+              <p className="font-label-md text-label-md text-on-surface mb-xs">1. Paste a link</p>
+              <p className="text-body-md text-on-surface-variant">
+                Copy the link of an English video — a TED talk, an interview, a vlog — and paste it into the tool above. Or upload a local file; both work without leaving your browser.
+              </p>
+            </div>
+            <div className="p-md bg-surface border border-outline-variant rounded-xl">
+              <p className="font-label-md text-label-md text-on-surface mb-xs">2. Fetch the subtitles</p>
+              <p className="text-body-md text-on-surface-variant">
+                Press Load and the page fetches the English captions and turns them into a numbered sentence list with timestamps. No file is downloaded or uploaded in the process.
+              </p>
+            </div>
+            <div className="p-md bg-surface border border-outline-variant rounded-xl">
+              <p className="font-label-md text-label-md text-on-surface mb-xs">3. Pick one sentence</p>
+              <p className="text-body-md text-on-surface-variant">
+                Click a sentence in the list. The player jumps straight to it — that sentence becomes your working unit for intensive listening, not the whole video.
+              </p>
+            </div>
+            <div className="p-md bg-surface border border-outline-variant rounded-xl">
+              <p className="font-label-md text-label-md text-on-surface mb-xs">4. Loop the sentence</p>
+              <p className="text-body-md text-on-surface-variant">
+                The sentence loops automatically. Slow the speed to 0.75× if the words blur, and nudge the A/B points until the loop starts at a breath and ends at a drop in pitch. This is where you loop sentences until every word is audible.
+              </p>
+            </div>
+            <div className="p-md bg-surface border border-outline-variant rounded-xl">
+              <p className="font-label-md text-label-md text-on-surface mb-xs">5. Shadow it aloud</p>
+              <p className="text-body-md text-on-surface-variant">
+                Speak along with the loop, copying the rhythm and intonation. Use the microphone check to record your attempt and see which words the recognition matched.
+              </p>
+            </div>
+            <div className="p-md bg-surface border border-outline-variant rounded-xl">
+              <p className="font-label-md text-label-md text-on-surface mb-xs">6. Dictation check</p>
+              <p className="text-body-md text-on-surface-variant">
+                Hide the subtitles, listen once more, and type the sentence from memory. The dictation practice check scores your text word by word against the original line, so you can see exactly which sounds you still miss. Then move to the next sentence.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Section 3: Three-step shadowing */}
         <section className="mb-lg">
           <h2 className="font-headline-md text-headline-sm text-on-surface mb-md text-center">
             Three-step shadowing: listen once, loop segments, read along and compare
@@ -1337,13 +1428,50 @@ function LanguageLearning() {
               Looping one sentence from a short interview clip
             </p>
             <p className="text-body-md text-on-surface-variant">
-              Take a three-minute interview where the speaker says one sentence from 00:41.2 to 00:44.6. Load the video
-              above, press “Set A” at 00:41.2 and “Set B” at 00:44.6 — or drag the A and B markers on the timeline — and
-              press play. That 3.4-second sentence repeats until you can hear every word. If the loop cuts off the first
-              syllable, drag the A marker a little earlier, to about 00:41.0; if it clips the last word, drag the B marker
-              to about 00:44.8. Aim for boundaries at natural pauses: a breath before the sentence and a drop in pitch
-              after it make the loop feel seamless.
+              Take a three-minute interview where the speaker says one sentence from 00:41.2 to 00:44.6 — say the line
+              “That was harder than I expected, honestly.” Paste the link, load it, and click the matching sentence in
+              the caption list. The 3.4-second sentence loops until you can hear every word. Drop the speed to 0.75× for
+              the first three loops, then back to 1×. Shadow it twice aloud, then hide the subtitles and type it into
+              the dictation box — the check highlights the words you missed, for example the reduced “was” or the
+              linking in “harder than I”. If the loop cuts off the first syllable, drag the A marker a little earlier,
+              to about 00:41.0; if it clips the last word, drag the B marker to about 00:44.8. Aim for boundaries at
+              natural pauses: a breath before the sentence and a drop in pitch after it make the loop feel seamless.
+              Repeat the same sequence for the next five sentences and you have finished a focused intensive listening
+              session in under ten minutes.
             </p>
+          </div>
+        </section>
+
+        {/* Section: Who it's for */}
+        <section className="mb-lg">
+          <h2 className="font-headline-md text-headline-sm text-on-surface mb-md text-center">
+            Who it&apos;s for
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-md max-w-4xl mx-auto">
+            <div className="p-md bg-surface border border-outline-variant rounded-xl">
+              <p className="font-label-md text-label-md text-on-surface mb-xs">Intermediate learners stuck at a plateau</p>
+              <p className="text-body-md text-on-surface-variant">
+                If you understand easy audio but fast native speech still blurs, looping single sentences forces your ear to decode reductions, linking and weak forms.
+              </p>
+            </div>
+            <div className="p-md bg-surface border border-outline-variant rounded-xl">
+              <p className="font-label-md text-label-md text-on-surface mb-xs">Exam candidates (IELTS, TOEFL, listening sections)</p>
+              <p className="text-body-md text-on-surface-variant">
+                Loop sentences from past-paper-style audio, drill dictation practice on the parts you miss, and measure progress with the saved per-sentence scores.
+              </p>
+            </div>
+            <div className="p-md bg-surface border border-outline-variant rounded-xl">
+              <p className="font-label-md text-label-md text-on-surface mb-xs">Learners practicing pronunciation alone</p>
+              <p className="text-body-md text-on-surface-variant">
+                Shadowing with a loop replaces a speaking partner: the audio keeps perfect time, and the microphone check gives you immediate feedback on which words came out recognizable.
+              </p>
+            </div>
+            <div className="p-md bg-surface border border-outline-variant rounded-xl">
+              <p className="font-label-md text-label-md text-on-surface mb-xs">Teachers and self-study groups</p>
+              <p className="text-body-md text-on-surface-variant">
+                Build a sentence list from any video in seconds, project the loop in class, and export the sentences with dictation scores as TXT or CSV for homework review.
+              </p>
+            </div>
           </div>
         </section>
 
@@ -1380,7 +1508,7 @@ function LanguageLearning() {
         {/* Section 5: FAQ */}
         <section id="faq" className="mb-lg max-w-3xl mx-auto">
           <h2 className="font-headline-md text-headline-sm text-on-surface mb-md text-center">
-            FAQ: is it free, do I install anything, where do files go
+            FAQ: looping sentences, shadowing, offline practice and more
           </h2>
           <div className="space-y-md">
             <details className="border border-outline-variant rounded-xl p-md">
@@ -1411,6 +1539,14 @@ function LanguageLearning() {
                 close the tab, the file is gone.
               </p>
             </details>
+            {FAQ_ITEMS.map((item) => (
+              <details key={item.q} className="border border-outline-variant rounded-xl p-md">
+                <summary className="cursor-pointer font-label-md text-label-md text-on-surface list-none">
+                  {item.q}
+                </summary>
+                <p className="mt-sm text-body-md text-on-surface-variant">{item.a}</p>
+              </details>
+            ))}
           </div>
         </section>
 
