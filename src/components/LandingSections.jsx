@@ -62,7 +62,7 @@ export default function LandingSections() {
     <div className="landing-sections">
       {/* H1 下的一句工具提示 */}
       <p className="text-center text-body-md text-on-surface-variant mb-lg px-gutter">
-        本站循环工具：粘贴文件或链接，设起止点，按任意倍速循环任意次数，浏览器内完成。
+        首屏即站内复读工具：粘贴链接或上传文件，设 A/B 点循环区间、0.5x–2x 变速、波形拖拽调边界，浏览器内完成。
       </p>
       {/* 第一屏：拖入音频，出现波形与循环点 */}
       <section className="mb-xl">
@@ -84,6 +84,182 @@ export default function LandingSections() {
             the <strong>audio repeater</strong> above loops music, speech and dictation files, and our <strong>video repeater</strong> does the same for video clips.
           </p>
         </div>
+      </section>
+
+      {/* 直接答案：什么是音频复读器、这里能做什么 */}
+      <section className="mb-xl">
+        <div className="max-w-3xl mx-auto">
+          <h2 className="font-headline-md text-headline-md text-on-surface mb-md">What is an audio repeater — and what can you do here?</h2>
+          <p className="text-body-lg text-on-surface-variant mb-sm">
+            An audio repeater (also called an audio looper or A/B repeater) plays the passage you mark over and over. This page is that tool: upload an audio file or paste a link, drag the A and B points on the waveform, and the exact section repeats as many times as you want — an audio repeater online that runs entirely in your browser.
+          </p>
+          <p className="text-body-lg text-on-surface-variant">
+            Use it as an <strong>audio looper online</strong> for music practice, language shadowing and dictation, and when you <strong>repeat online</strong> video or audio from YouTube with the same A/B controls. Looking for an ab repeater online with loop counts and speed control? You are already on it.
+          </p>
+        </div>
+      </section>
+
+      {/* 先给答案：怎么循环一段音频（三步） */}
+      <section className="mb-xl">
+        <div className="max-w-3xl mx-auto">
+          <h2 className="font-headline-md text-headline-md text-on-surface mb-md">First, the answer: how to loop a section of audio (three steps)</h2>
+          <p className="text-body-lg text-on-surface-variant">
+            1. Paste a link or upload a file into the tool at the top of this page. 2. Set marker A at the start of the passage and marker B at the end — drag them on the waveform or press Set while it plays. 3. Pick a repeat count (1x, 5x, 10x or infinite) and a speed from 0.5x to 2x, then press play. That is the whole workflow of this audio repeater online.
+          </p>
+        </div>
+      </section>
+
+      {/* 三步复读：粘贴或上传、设 A/B、选循环次数与速度 */}
+      <section className="mb-xl">
+        <h2 className="font-headline-md text-headline-md text-on-surface mb-lg text-center">Three-step repeat: paste or upload, set A/B, choose count and speed</h2>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-md">
+          <div className="p-md bg-surface border border-outline-variant rounded-xl">
+            <p className="font-label-md text-label-md text-on-surface mb-xs">1. Paste or upload</p>
+            <p className="text-body-md text-on-surface-variant">Drop an MP3, WAV, M4A, AAC or OGG file on the tool above, or paste a YouTube link on the matching repeater page.</p>
+          </div>
+          <div className="p-md bg-surface border border-outline-variant rounded-xl">
+            <p className="font-label-md text-label-md text-on-surface mb-xs">2. Set A/B</p>
+            <p className="text-body-md text-on-surface-variant">Drag the A and B loop points on the waveform, or press Set at the start and end of the passage for frame-accurate bounds.</p>
+          </div>
+          <div className="p-md bg-surface border border-outline-variant rounded-xl">
+            <p className="font-label-md text-label-md text-on-surface mb-xs">3. Count &amp; speed</p>
+            <p className="text-body-md text-on-surface-variant">Choose how many times the section repeats and the speed from 0.5x to 2x, then press play and practice along.</p>
+          </div>
+        </div>
+      </section>
+
+      {/* 两个可核对算例 */}
+      <section className="mb-xl">
+        <h2 className="font-headline-md text-headline-md text-on-surface mb-lg text-center">Two checked examples you can verify</h2>
+        <div className="max-w-3xl mx-auto space-y-md">
+          <div className="p-md bg-surface border border-outline-variant rounded-xl flex items-start gap-md">
+            <div className="w-12 h-12 rounded-lg bg-surface-container-high flex items-center justify-center flex-shrink-0">
+              <Play className="w-6 h-6 text-primary" />
+            </div>
+            <div>
+              <p className="font-label-md text-label-md text-on-surface mb-xs">Loop an interview answer: 00:41.2 to 00:44.6</p>
+              <p className="text-body-md text-on-surface-variant">\                Set A at <strong>00:41.2</strong> and B at <strong>00:44.6</strong> — exactly 3.4 seconds of one sentence. At 1x with a repeat count of 10, the audio repeater plays those 3.4 seconds ten times in a row (about 34 seconds total), so you can transcribe or shadow the sentence without touching the scrubber.
+              </p>
+            </div>
+          </div>
+          <div className="p-md bg-surface border border-outline-variant rounded-xl flex items-start gap-md">
+            <div className="w-12 h-12 rounded-lg bg-surface-container-high flex items-center justify-center flex-shrink-0">
+              <Play className="w-6 h-6 text-primary" />
+            </div>
+            <div>
+              <p className="font-label-md text-label-md text-on-surface mb-xs">Loop a chorus 8 times: 3:20 to 3:45 ≈ 3 minutes 20 seconds</p>
+              <p className="text-body-md text-on-surface-variant">\                Set A at <strong>3:20</strong> and B at <strong>3:45</strong> — a 25-second passage. 25 s × 8 passes = 200 s, so looping it 8 times at 1x takes <strong>3 minutes 20 seconds</strong> of playback (and proportionally longer at 0.75x). Check the loop counter on the tool as it runs to confirm the count.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* A-B 复读操作步骤（音乐练习/语言跟读各一例） */}
+      <section className="mb-xl">
+        <h2 className="font-headline-md text-headline-md text-on-surface mb-lg text-center">A-B repeat, step by step</h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-md max-w-3xl mx-auto">
+          <div className="p-md bg-surface border border-outline-variant rounded-xl">
+            <p className="font-label-md text-label-md text-on-surface mb-xs">Music practice example</p>
+            <p className="text-body-md text-on-surface-variant">Load your practice track, play until the difficult bar starts, press A; when the bar ends, press B. Set the count to 10 and the speed to 0.75x, then play along — the ab repeater keeps the loop tight while your hands catch up.</p>
+          </div>
+          <div className="p-md bg-surface border border-outline-variant rounded-xl">
+            <p className="font-label-md text-label-md text-on-surface mb-xs">Language shadowing example</p>
+            <p className="text-body-md text-on-surface-variant">Paste or upload the listening file, mark A/B around one sentence, set the count to 5 at 1x. Repeat each pass aloud, then drop the speed to 0.5x–2x as needed and raise it again until the sentence feels automatic.</p>
+          </div>
+        </div>
+      </section>
+
+      {/* 变速与变调 */}
+      <section className="mb-xl">
+        <div className="max-w-3xl mx-auto">
+          <h2 className="font-headline-md text-headline-md text-on-surface mb-md">Speed without pitch change: 0.5x–2x</h2>
+          <p className="text-body-lg text-on-surface-variant">
+            The speed control in this audio repeater online runs from 0.5x to 2x and keeps the pitch unchanged: slow a guitar solo to 0.5x or 0.75x to hear every note, or speed a lecture to 1.5x–2x for review — the loop points and repeat count stay exactly where you set them.
+          </p>
+        </div>
+      </section>
+
+      {/* 常见用途 */}
+      <section className="mb-xl">
+        <h2 className="font-headline-md text-headline-md text-on-surface mb-lg text-center">Common uses: instrument practice, language, dictation</h2>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-md">
+          <div className="p-md bg-surface border border-outline-variant rounded-xl">
+            <p className="font-label-md text-label-md text-on-surface mb-xs">Practicing an instrument</p>
+            <p className="text-body-md text-on-surface-variant">Loop a single bar or phrase, slow it down without changing pitch, and repeat until it is automatic.</p>
+          </div>
+          <div className="p-md bg-surface border border-outline-variant rounded-xl">
+            <p className="font-label-md text-label-md text-on-surface mb-xs">Language learning</p>
+            <p className="text-body-md text-on-surface-variant">Repeat one sentence at a time and shadow the speaker until rhythm and pronunciation feel natural.</p>
+          </div>
+          <div className="p-md bg-surface border border-outline-variant rounded-xl">
+            <p className="font-label-md text-label-md text-on-surface mb-xs">Dictation</p>
+            <p className="text-body-md text-on-surface-variant">Replay short segments on a loop while typing, so your hands never leave the keyboard.</p>
+          </div>
+        </div>
+      </section>
+
+      {/* 同站三合一 */}
+      <section className="mb-xl">
+        <div className="max-w-3xl mx-auto">
+          <h2 className="font-headline-md text-headline-md text-on-surface mb-md">One site, three tools: audio + video files + YouTube links</h2>
+          <p className="text-body-lg text-on-surface-variant">
+            The audio repeater on this page loops audio files; the <a href="/video" className="text-primary hover:underline">video repeater</a> loops MP4, WebM, MOV and M4V clips with frame-by-frame control; and the <a href="/youtube" className="text-primary hover:underline">YouTube looper</a> repeats any section of a YouTube link — same A/B points, same speed and count controls, no extension.
+          </p>
+        </div>
+      </section>
+
+      {/* 与竞品的差别 */}
+      <section className="mb-xl">
+        <div className="max-w-3xl mx-auto">
+          <h2 className="font-headline-md text-headline-md text-on-surface mb-md">How this audio repeater differs from competitors</h2>
+          <p className="text-body-lg text-on-surface-variant">
+            No login and no account, no file size limit imposed by us, audio files plus video files plus YouTube links in one place (a true three-in-one), and no pop-ups interrupting your practice. Everything runs locally in your browser, so repeat online sessions stay private and instant.
+          </p>
+        </div>
+      </section>
+
+      {/* FAQ：能循环 YouTube 吗 / 能导出吗 / 免费吗 */}
+      <section className="max-w-3xl mx-auto mb-xl">
+        <h2 className="font-headline-md text-headline-md text-on-surface text-center mb-lg">Quick answers</h2>
+        <div className="space-y-md">
+          <details className="border border-outline-variant rounded-xl p-md group">
+            <summary className="cursor-pointer font-label-md text-label-md text-on-surface list-none flex justify-between items-center">
+              Can I loop a YouTube video?
+              <span className="text-on-surface-variant transition-transform group-open:rotate-180">▾</span>
+            </summary>
+            <p className="mt-sm text-body-md text-on-surface-variant">Yes. Paste the YouTube link into our <a href="/youtube" className="text-primary hover:underline">YouTube looper</a>, set A/B on the timeline, and repeat any section — no download or extension needed.</p>
+          </details>
+          <details className="border border-outline-variant rounded-xl p-md group">
+            <summary className="cursor-pointer font-label-md text-label-md text-on-surface list-none flex justify-between items-center">
+              Can I export the looped audio?
+              <span className="text-on-surface-variant transition-transform group-open:rotate-180">▾</span>
+            </summary>
+            <p className="mt-sm text-body-md text-on-surface-variant">The tool is a player, not an editor: it loops and replays passages in real time in your browser and does not render or export a new audio file. Your original file stays untouched on your device.</p>
+          </details>
+          <details className="border border-outline-variant rounded-xl p-md group">
+            <summary className="cursor-pointer font-label-md text-label-md text-on-surface list-none flex justify-between items-center">
+              Is it free?
+              <span className="text-on-surface-variant transition-transform group-open:rotate-180">▾</span>
+            </summary>
+            <p className="mt-sm text-body-md text-on-surface-variant">Yes — the audio repeater online, the video repeater and the YouTube looper are all free to use, with no login, no install and no upload to a server.</p>
+          </details>
+        </div>
+      </section>
+
+      {/* 回到工具：设定你的第一个 A/B 循环 */}
+      <section className="mb-xl text-center">
+        <h2 className="font-headline-md text-headline-md text-on-surface mb-sm">Back to the tool: set your first A/B loop</h2>
+        <p className="max-w-2xl mx-auto text-body-md text-on-surface-variant mb-md px-gutter">
+          Paste a link or upload a file, mark A and B, choose a count and speed — your first loop takes about ten seconds.
+        </p>
+        <button
+          onClick={scrollToTool}
+          className="inline-flex items-center gap-2 px-md py-sm bg-primary text-on-primary rounded-lg font-label-md text-label-md hover:opacity-90 transition-opacity"
+        >
+          <ArrowUp className="w-4 h-4" />
+          Back to the tool
+        </button>
       </section>
 
       {/* 实际例子：20 秒片段循环 3 次 */}
@@ -227,7 +403,7 @@ export default function LandingSections() {
             Read the full music practice looper guide
           </a>
           <span className="text-on-surface-variant mx-xs">&middot;</span>
-          <a href="/youtuberepeater" className="font-label-md text-label-md text-primary hover:underline">
+          <a href="/youtube" className="font-label-md text-label-md text-primary hover:underline">
             Read the full YouTube repeater guide
           </a>
         </p>
