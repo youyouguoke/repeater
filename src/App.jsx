@@ -467,6 +467,9 @@ function App() {
             <p>
               Working with YouTube videos instead of local files? Our dedicated guide explains what a <a href="/youtuberepeater" className="text-primary hover:underline">YouTube repeater</a> is and how to loop any part of a YouTube video step by step.
             </p>
+            <p>
+              Need to loop a local video file? The <a href="/video" className="text-primary hover:underline">video repeater</a> marks the same A and B points on any MP4, WebM, MOV or M4V clip, entirely in your browser.
+            </p>
           </div>
         </div>
       </section>
