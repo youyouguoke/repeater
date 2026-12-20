@@ -40,3 +40,21 @@ body {
   color: var(--color-on-background);
   font-family: var(--font-sans);
 }
+
+/* --- Tool-page rules (mirror src/App.css) ---
+ * Input box fully visible at 320×568 and on desktop; 44px min touch target
+ * for compact tool controls. One short hint line after the H1 is rendered in
+ * the page markup; answers/SEO sections sit below the tool. */
+section#tool {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+@media (max-width: 400px) {
+  section#tool .p-12 {
+    padding: 1.25rem;
+  }
+}
+.touch-target {
+  min-height: 44px;
+  min-width: 44px;
+}

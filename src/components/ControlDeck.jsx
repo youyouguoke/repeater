@@ -35,7 +35,7 @@ const ControlDeck = ({
             onReplaySegment();
             trackEvent(EVENTS.REPLAY_SEGMENT);
           }}
-          className="flex-1 h-10 bg-surface-container-high border border-outline-variant rounded-lg text-xs font-medium hover:bg-surface-container transition-colors flex items-center justify-center gap-1"
+          className="flex-1 h-11 touch-target bg-surface-container-high border border-outline-variant rounded-lg text-xs font-medium hover:bg-surface-container transition-colors flex items-center justify-center gap-1"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           Replay
@@ -62,7 +62,7 @@ const ControlDeck = ({
             onResetRegion();
             trackEvent(EVENTS.LOOP_RESET);
           }}
-          className="flex-1 h-10 bg-surface-container-high border border-outline-variant rounded-lg text-xs font-medium hover:bg-surface-container transition-colors flex items-center justify-center gap-1"
+          className="flex-1 h-11 touch-target bg-surface-container-high border border-outline-variant rounded-lg text-xs font-medium hover:bg-surface-container transition-colors flex items-center justify-center gap-1"
         >
           <SkipBack className="w-3.5 h-3.5" />
           Reset
@@ -83,7 +83,7 @@ const ControlDeck = ({
                   onSetStart();
                   trackEvent(EVENTS.LOOP_SET_START);
                 }}
-                className="px-2 py-1 bg-surface-container-high border border-outline-variant rounded text-[10px] font-medium hover:bg-surface-container transition-colors"
+                className="touch-target px-2 py-1 bg-surface-container-high border border-outline-variant rounded text-[10px] font-medium hover:bg-surface-container transition-colors"
               >
                 Set A
               </button>
@@ -99,7 +99,7 @@ const ControlDeck = ({
                   onSetEnd();
                   trackEvent(EVENTS.LOOP_SET_END);
                 }}
-                className="px-2 py-1 bg-surface-container-high border border-outline-variant rounded text-[10px] font-medium hover:bg-surface-container transition-colors"
+                className="touch-target px-2 py-1 bg-surface-container-high border border-outline-variant rounded text-[10px] font-medium hover:bg-surface-container transition-colors"
               >
                 Set B
               </button>
@@ -120,7 +120,7 @@ const ControlDeck = ({
                     onLoopChange(option.value);
                     trackEvent(EVENTS.LOOP_COUNT_CHANGE, { count: option.label });
                   }}
-                  className={`py-1.5 rounded-lg text-xs font-mono font-medium transition-all ${
+                  className={`touch-target py-1.5 rounded-lg text-xs font-mono font-medium transition-all ${
                     loopCount === option.value
                       ? 'bg-primary text-on-primary shadow-sm'
                       : 'bg-surface-container-high border border-outline-variant text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
@@ -142,7 +142,7 @@ const ControlDeck = ({
                     onSpeedChange(s);
                     trackEvent(EVENTS.SPEED_CHANGE, { speed: s + 'x' });
                   }}
-                  className={`flex-1 py-1.5 rounded-lg text-xs font-mono font-medium transition-all ${
+                  className={`flex-1 touch-target py-1.5 rounded-lg text-xs font-mono font-medium transition-all ${
                     speed === s
                       ? 'bg-primary text-on-primary shadow-sm'
                       : 'bg-surface-container-high border border-outline-variant text-on-surface-variant hover:bg-surface-container hover:text-on-surface'

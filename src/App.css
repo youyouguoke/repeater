@@ -25,3 +25,25 @@
     display: block;
   }
 }
+
+/* --- Tool-page rules ---
+ * 1. One short hint line after the H1 (copy lives in the JSX, not here).
+ * 2. The upload/input box must be fully visible at 320×568 and on desktop:
+ *    never clip horizontally, and compress the drop-zone padding on the
+ *    narrowest viewports so the whole box fits without scrolling sideways.
+ * 3. Answers/SEO sections are markup-ordered below the tool (see App.jsx). */
+section#tool {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+@media (max-width: 400px) {
+  section#tool .p-12 {
+    padding: 1.25rem;
+  }
+}
+
+/* Minimum touch target for compact tool controls (Set A/B, Loop, Speed). */
+.touch-target {
+  min-height: 44px;
+  min-width: 44px;
+}
