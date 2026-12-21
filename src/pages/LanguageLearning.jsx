@@ -5,6 +5,7 @@ import {
   Link2,
   Upload,
   Play,
+  Pause,
   Mic,
   PencilLine,
   ArrowUp,
@@ -36,6 +37,13 @@ import {
   buildSentenceList,
   highlightSentenceWord,
   setSentenceTranslation,
+  switchPracticeMode,
+  buildCloze,
+  fillClozeBlank,
+  collectVocabularyWord,
+  loadSentenceNotes,
+  saveSentenceNote,
+  CLOZE_PLACEHOLDER,
 } from '../lib/languagePractice';
 import {
   scoreDictation,
@@ -67,6 +75,26 @@ const FAQ_ITEMS = [
     a: 'The microphone-based shadowing check uses the Web Speech API, currently available in Chrome and Edge. In other browsers you can still loop sentences, show subtitles and do typing-based dictation practice; only the spoken scoring is unavailable.',
   },
 ];
+
+const PRACTICE_MODE_STORAGE_KEY = 'repeater.practice-mode.v1';
+
+const PRACTICE_MODE_BUTTONS = [
+  { id: 'subtitles', label: '字幕', english: 'Subtitles' },
+  { id: 'vocabulary', label: '词汇', english: 'Vocabulary' },
+  { id: 'shadowing', label: '跟读', english: 'Shadowing' },
+  { id: 'cloze', label: '挖空', english: 'Cloze' },
+  { id: 'dictation', label: '听写', english: 'Dictation' },
+  { id: 'notes', label: '笔记', english: 'Notes' },
+];
+
+function readStoredPracticeMode() {
+  try {
+    if (typeof localStorage === 'undefined') return 'subtitles';
+    return switchPracticeMode(localStorage.getItem(PRACTICE_MODE_STORAGE_KEY) || 'subtitles');
+  } catch {
+    return 'subtitles';
+  }
+}
 
 function LanguageLearning() {
   const navigate = useNavigate();
@@ -104,6 +132,11 @@ function LanguageLearning() {
   const [practiceError, setPracticeError] = useState('');
   // Word click under the player: highlight one token and expand its short gloss.
   const [selectedWord, setSelectedWord] = useState(null);
+  const [practiceMode, setPracticeMode] = useState(readStoredPracticeMode);
+  const [vocabulary, setVocabulary] = useState([]);
+  const [clozeBySentence, setClozeBySentence] = useState({});
+  const [clozeInputs, setClozeInputs] = useState({});
+  const [sentenceNotes, setSentenceNotes] = useState(() => loadSentenceNotes().notes);
   // Guided 5-minute session: current step (0 listen → 1 shadow → 2 check →
   // 3 next), per-sentence dictation drafts/results, and the persisted
   // dictation scores from src/lib/dictation.js.
@@ -156,6 +189,16 @@ function LanguageLearning() {
   useEffect(() => {
     savePracticeState({ sentences, dictation, currentIndex });
   }, [sentences, dictation, currentIndex]);
+
+  useEffect(() => {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(PRACTICE_MODE_STORAGE_KEY, practiceMode);
+      }
+    } catch {
+      // Preference storage is optional; the in-memory mode still works.
+    }
+  }, [practiceMode]);
 
   // Active sentence and its in-memory dictation draft/result. Keys mirror the
   // dictation library's scheme: the sentence id when present, else the index.
@@ -250,6 +293,10 @@ function LanguageLearning() {
           setSpokenText('');
           setScoreResult(null);
           setSelectedWord(null);
+          setPracticeMode('subtitles');
+          setVocabulary([]);
+          setClozeBySentence({});
+          setClozeInputs({});
           setDictationBySentence({});
           setLinkStatus({
             tone: 'ok',
@@ -413,11 +460,58 @@ function LanguageLearning() {
       word: highlight.word,
       definition: highlight.definition,
     });
+    setVocabulary((prev) => collectVocabularyWord(prev, highlight));
   }, [sentences]);
 
   const handleTranslationChange = useCallback((index, value) => {
     setSentences((prev) => setSentenceTranslation(prev, index, value));
   }, []);
+
+  const handlePracticeModeChange = useCallback((mode) => {
+    setPracticeMode(switchPracticeMode(mode));
+  }, []);
+
+  const handleSentenceNoteChange = useCallback((value) => {
+    const sentence = sentences[currentIndex];
+    if (!sentence) return;
+    const sentenceKey = String(sentence.id ?? currentIndex);
+    setSentenceNotes((prev) => ({ ...prev, [sentenceKey]: value }));
+    saveSentenceNote(sentenceKey, value);
+  }, [sentences, currentIndex]);
+
+  const handleClozeInputChange = useCallback((sentenceKey, wordIndex, value) => {
+    setClozeInputs((prev) => ({ ...prev, [`${sentenceKey}:${wordIndex}`]: value }));
+  }, []);
+
+  const handleClozeFill = useCallback((wordIndex) => {
+    const sentence = sentences[currentIndex];
+    if (!sentence) return;
+    const sentenceKey = String(sentence.id ?? currentIndex);
+    const attempt = clozeInputs[`${sentenceKey}:${wordIndex}`] || '';
+    setClozeBySentence((prev) => {
+      const current = prev[sentenceKey] || buildCloze(sentence.text);
+      return {
+        ...prev,
+        [sentenceKey]: fillClozeBlank(current, wordIndex, attempt),
+      };
+    });
+  }, [sentences, currentIndex, clozeInputs]);
+
+  const handleCheckCloze = useCallback(() => {
+    const sentence = sentences[currentIndex];
+    if (!sentence) return;
+    const sentenceKey = String(sentence.id ?? currentIndex);
+    setClozeBySentence((prev) => {
+      let current = prev[sentenceKey] || buildCloze(sentence.text);
+      (current.blanks || []).forEach((blank) => {
+        if (!blank || blank.revealed) return;
+        const attempt = clozeInputs[`${sentenceKey}:${blank.index}`] || '';
+        if (!String(attempt).trim()) return;
+        current = fillClozeBlank(current, blank.index, attempt);
+      });
+      return { ...prev, [sentenceKey]: current };
+    });
+  }, [sentences, currentIndex, clozeInputs]);
 
   const handleAddManualSentence = useCallback(() => {
     const text = manualText.trim();
@@ -608,6 +702,12 @@ function LanguageLearning() {
     file,
     sentences.length,
   ]);
+
+  const activeSentenceKey = activeSentence ? String(activeSentence.id ?? currentIndex) : '';
+  const activeCloze = practiceMode === 'cloze' && activeSentence
+    ? (clozeBySentence[activeSentenceKey] || buildCloze(activeSentence.text))
+    : null;
+  const activeNote = activeSentenceKey ? (sentenceNotes[activeSentenceKey] || '') : '';
 
   const subtitleRows = subtitleLines
     .split('\n')
@@ -808,7 +908,7 @@ function LanguageLearning() {
 
                 {sentences.length > 0 && (
                   <div
-                    className="bg-surface-container-low border border-outline-variant rounded-xl p-sm space-y-sm"
+                    className="bg-surface-container-low border border-outline-variant rounded-xl p-sm space-y-sm min-w-0 max-w-full"
                     data-sentence-practice="list"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -816,7 +916,21 @@ function LanguageLearning() {
                         <ListChecks className="w-4 h-4 text-primary" />
                         Sentences
                       </p>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={toggleLoopPlay}
+                          aria-label={isPlaying ? 'Pause' : 'Play'}
+                          aria-pressed={isPlaying}
+                          className={`h-9 px-sm rounded-lg text-label-sm inline-flex items-center gap-1 ${
+                            isPlaying
+                              ? 'bg-primary text-on-primary'
+                              : 'border border-outline-variant text-on-surface hover:bg-surface-container-high'
+                          }`}
+                        >
+                          {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                          {isPlaying ? 'Pause' : 'Play'}
+                        </button>
                         <button
                           type="button"
                           onClick={handlePreviousSentence}
@@ -838,6 +952,243 @@ function LanguageLearning() {
                           <ChevronRight className="w-3.5 h-3.5" />
                         </button>
                       </div>
+                    </div>
+                    <div className="space-y-xs min-w-0">
+                      <p className="text-label-sm text-on-surface-variant">Practice mode</p>
+                      <div
+                        className="flex w-full flex-nowrap gap-2 overflow-x-auto overscroll-x-contain pb-1"
+                        role="tablist"
+                        aria-label="Practice mode"
+                        data-practice-modes="scroller"
+                      >
+                        {PRACTICE_MODE_BUTTONS.map((item) => {
+                          const selected = practiceMode === item.id;
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              role="tab"
+                              id={`practice-mode-${item.id}`}
+                              data-practice-mode={item.id}
+                              aria-selected={selected}
+                              aria-controls="practice-mode-panel"
+                              onClick={() => handlePracticeModeChange(item.id)}
+                              className={`flex-shrink-0 h-9 px-md rounded-lg border text-label-sm whitespace-nowrap ${
+                                selected
+                                  ? 'bg-primary text-on-primary border-primary'
+                                  : 'bg-surface-container-high border-outline-variant text-on-surface hover:bg-surface-container'
+                              }`}
+                            >
+                              {item.label}
+                              <span className="ml-1 text-[10px] font-normal opacity-80">{item.english}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                    <div
+                      id="practice-mode-panel"
+                      role="tabpanel"
+                      aria-labelledby={`practice-mode-${practiceMode}`}
+                      data-practice-mode={practiceMode}
+                      className="rounded-lg border border-outline-variant bg-surface-container-lowest p-sm space-y-sm"
+                    >
+                      {practiceMode === 'subtitles' && activeSentence && (
+                        <div data-practice-panel="subtitles" className="space-y-xs">
+                          <p className="text-label-sm text-on-surface-variant">
+                            Subtitles — read the line, click a word for a short gloss, and fill Chinese below if it is empty.
+                          </p>
+                          <p className="text-body-sm text-on-surface">{activeSentence.text}</p>
+                          <p className="text-label-sm text-on-surface-variant">
+                            {activeSentence.translation || '中文对照留空，可在句下手填'}
+                          </p>
+                        </div>
+                      )}
+                      {practiceMode === 'vocabulary' && (
+                        <div data-practice-panel="vocabulary" className="space-y-xs">
+                          <p className="text-label-sm text-on-surface-variant">
+                            Vocabulary — words you have clicked. {vocabulary.length} collected.
+                          </p>
+                          {vocabulary.length === 0 ? (
+                            <p className="text-body-sm text-on-surface-variant">Click a word in the sentence list to collect it.</p>
+                          ) : (
+                            <ul className="space-y-xs max-h-40 overflow-y-auto" aria-label="Collected vocabulary" aria-live="polite">
+                              {vocabulary.map((item) => (
+                                <li key={item.normalized} className="text-body-sm text-on-surface">
+                                  <span className="font-medium">{item.word}</span>
+                                  <span className="text-on-surface-variant"> — {item.definition?.text || '暂无内置释义'}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      )}
+                      {practiceMode === 'shadowing' && (
+                        <div data-practice-panel="shadowing" className="space-y-sm">
+                          <p className="text-label-sm text-on-surface-variant">
+                            Shadowing — listen, then speak. Each word is marked right or wrong, with an accuracy score.
+                          </p>
+                          <button
+                            type="button"
+                            onClick={recording ? handleStopRecording : handleStartRecording}
+                            className={`h-10 px-md rounded-lg text-label-sm inline-flex items-center gap-1.5 ${
+                              recording
+                                ? 'bg-primary text-on-primary'
+                                : 'bg-surface-container-high border border-outline-variant text-on-surface'
+                            }`}
+                          >
+                            <Mic className="w-3.5 h-3.5" />
+                            {recording ? 'Stop' : 'Record shadowing'}
+                          </button>
+                          {practiceError && (
+                            <p className="text-label-sm text-error" role="alert">{practiceError}</p>
+                          )}
+                          {spokenText && <p className="text-label-sm text-on-surface">You said: "{spokenText}"</p>}
+                          {scoreResult && (
+                            <div className="text-label-sm">
+                              <p className="text-primary font-label-md">
+                                Accuracy: {Math.round(scoreResult.accuracyPercent)}% ({scoreResult.matched}/{scoreResult.total} words)
+                              </p>
+                              <p className="mt-xs flex flex-wrap gap-1.5" aria-label="Shadowing word results">
+                                {scoreResult.words.map((wordInfo, wordIndex) => (
+                                  <span
+                                    key={wordIndex}
+                                    className={
+                                      wordInfo.matched
+                                        ? 'rounded bg-primary/10 px-1.5 py-0.5 text-primary'
+                                        : 'rounded bg-error/10 px-1.5 py-0.5 text-error line-through'
+                                    }
+                                  >
+                                    {wordInfo.word}
+                                  </span>
+                                ))}
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                      {practiceMode === 'cloze' && activeCloze && (
+                        <div data-practice-panel="cloze" className="space-y-sm">
+                          <p className="text-label-sm text-on-surface-variant">
+                            Cloze — a hidden word appears only after you type it correctly.
+                          </p>
+                          <div className="flex flex-wrap items-end gap-x-1 gap-y-2" aria-label="Cloze sentence">
+                            {activeCloze.words.map((word) => {
+                              if (word.blank && word.hidden) {
+                                return (
+                                  <input
+                                    key={`blank-${word.index}`}
+                                    type="text"
+                                    value={clozeInputs[`${activeSentenceKey}:${word.index}`] || ''}
+                                    onChange={(e) => handleClozeInputChange(activeSentenceKey, word.index, e.target.value)}
+                                    onKeyDown={(e) => {
+                                      if (e.key === 'Enter') {
+                                        e.preventDefault();
+                                        handleClozeFill(word.index);
+                                      }
+                                    }}
+                                    aria-label={`Cloze blank ${word.index + 1}`}
+                                    placeholder={CLOZE_PLACEHOLDER}
+                                    autoComplete="off"
+                                    autoCorrect="off"
+                                    autoCapitalize="off"
+                                    spellCheck={false}
+                                    className="w-20 h-8 px-1 bg-transparent border-b border-primary text-body-sm text-on-surface outline-none"
+                                  />
+                                );
+                              }
+                              return (
+                                <span
+                                  key={`word-${word.index}`}
+                                  className={`text-body-sm ${word.blank ? 'text-primary font-medium' : 'text-on-surface'}`}
+                                >
+                                  {word.display || ''}
+                                </span>
+                              );
+                            })}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={handleCheckCloze}
+                            className="h-9 px-md bg-primary text-on-primary rounded-lg text-label-sm"
+                          >
+                            Check blanks
+                          </button>
+                        </div>
+                      )}
+                      {practiceMode === 'dictation' && (
+                        <div data-practice-panel="dictation" className="space-y-sm">
+                          <p className="text-label-sm text-on-surface-variant">
+                            Dictation — the sentence stays hidden. Type what you hear, then check the score.
+                          </p>
+                          <div className="flex flex-col sm:flex-row gap-2">
+                            <input
+                              type="text"
+                              value={dictationDraft}
+                              onChange={(e) => {
+                                if (activeKey !== null) setDictationEntry(activeKey, { draft: e.target.value });
+                              }}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  e.preventDefault();
+                                  handleCheckDictation();
+                                }
+                              }}
+                              placeholder="Type the sentence you hear…"
+                              aria-label="Dictation for the current sentence"
+                              disabled={!activeSentence}
+                              className="flex-1 min-w-0 h-10 px-sm bg-surface-container-lowest border border-outline-variant rounded-lg text-body-sm text-on-surface outline-none focus:border-primary disabled:opacity-40"
+                            />
+                            <button
+                              type="button"
+                              onClick={handleCheckDictation}
+                              disabled={!dictationDraft.trim()}
+                              className="h-10 px-md bg-primary text-on-primary rounded-lg text-label-sm disabled:opacity-40"
+                            >
+                              Check score
+                            </button>
+                          </div>
+                          {dictationResult && (
+                            <div className="text-label-sm" data-dictation-score="mode">
+                              <p className="text-primary font-label-md">
+                                Dictation score: {dictationResult.score}% ({dictationResult.matched}/{dictationResult.total})
+                              </p>
+                              <p className="mt-xs flex flex-wrap gap-1.5" aria-label="Dictation word results">
+                                {dictationResult.words.map((wordInfo, wordIndex) => (
+                                  <span
+                                    key={wordIndex}
+                                    className={
+                                      wordInfo.matched
+                                        ? 'rounded bg-primary/10 px-1.5 py-0.5 text-primary'
+                                        : 'rounded bg-error/10 px-1.5 py-0.5 text-error line-through'
+                                    }
+                                  >
+                                    {wordInfo.word}
+                                  </span>
+                                ))}
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                      {practiceMode === 'notes' && (
+                        <div data-practice-panel="notes" className="space-y-xs">
+                          <label className="block text-label-sm text-on-surface-variant" htmlFor="sentence-note-input">
+                            Note for sentence {currentIndex + 1} — saved on this device and still here after refresh.
+                          </label>
+                          <textarea
+                            id="sentence-note-input"
+                            key={activeSentenceKey || 'note'}
+                            value={activeNote}
+                            onChange={(e) => handleSentenceNoteChange(e.target.value)}
+                            rows={3}
+                            disabled={!activeSentence}
+                            placeholder="Write a note for this sentence…"
+                            aria-label={`Note for sentence ${currentIndex + 1}`}
+                            className="w-full text-body-sm text-on-surface bg-surface-container-lowest border border-outline-variant rounded-lg p-sm outline-none focus:border-primary resize-y disabled:opacity-40"
+                          />
+                        </div>
+                      )}
                     </div>
                     <ol className="space-y-xs max-h-80 overflow-y-auto" aria-label="Sentence list">
                       {sentences.map((sentence, index) => {
@@ -865,52 +1216,62 @@ function LanguageLearning() {
                                 {index + 1}. {formatTime(sentence.start)} – {formatTime(sentence.end)}
                               </span>
                             </button>
-                            <p className="mt-xs text-body-sm text-on-surface break-words leading-relaxed">
-                              {tokens.map((token, tokenIndex) => {
-                                if (!token.trim()) {
-                                  return <span key={`sp-${tokenIndex}`}>{token}</span>;
-                                }
-                                wordIndex += 1;
-                                const thisWord = wordIndex;
-                                const highlighted =
-                                  wordSelected && wordSelected.wordIndex === thisWord;
-                                return (
-                                  <button
-                                    key={`w-${tokenIndex}`}
-                                    type="button"
-                                    onClick={() => handleSelectWord(index, thisWord)}
-                                    aria-pressed={highlighted}
-                                    className={`rounded px-0.5 ${
-                                      highlighted
-                                        ? 'bg-primary text-on-primary'
-                                        : 'hover:bg-primary/10'
-                                    }`}
-                                  >
-                                    {token}
-                                  </button>
-                                );
-                              })}
-                            </p>
-                            {wordSelected && (
-                              <p
-                                className="mt-xs text-label-sm text-primary"
-                                role="status"
-                                aria-live="polite"
-                              >
-                                {wordSelected.word}: {wordSelected.definition?.text || '暂无内置释义'}
+                            {practiceMode === 'cloze' || practiceMode === 'dictation' ? (
+                              <p className="mt-xs text-label-sm text-on-surface-variant">
+                                {practiceMode === 'cloze'
+                                  ? 'Hidden for cloze — fill the blanks above.'
+                                  : 'Hidden for dictation — type what you hear above.'}
                               </p>
+                            ) : (
+                              <>
+                                <p className="mt-xs text-body-sm text-on-surface break-words leading-relaxed">
+                                  {tokens.map((token, tokenIndex) => {
+                                    if (!token.trim()) {
+                                      return <span key={`sp-${tokenIndex}`}>{token}</span>;
+                                    }
+                                    wordIndex += 1;
+                                    const thisWord = wordIndex;
+                                    const highlighted =
+                                      wordSelected && wordSelected.wordIndex === thisWord;
+                                    return (
+                                      <button
+                                        key={`w-${tokenIndex}`}
+                                        type="button"
+                                        onClick={() => handleSelectWord(index, thisWord)}
+                                        aria-pressed={highlighted}
+                                        className={`rounded px-0.5 ${
+                                          highlighted
+                                            ? 'bg-primary text-on-primary'
+                                            : 'hover:bg-primary/10'
+                                        }`}
+                                      >
+                                        {token}
+                                      </button>
+                                    );
+                                  })}
+                                </p>
+                                {wordSelected && (
+                                  <p
+                                    className="mt-xs text-label-sm text-primary"
+                                    role="status"
+                                    aria-live="polite"
+                                  >
+                                    {wordSelected.word}: {wordSelected.definition?.text || '暂无内置释义'}
+                                  </p>
+                                )}
+                                <label className="mt-xs block">
+                                  <span className="sr-only">Chinese for sentence {index + 1}</span>
+                                  <input
+                                    type="text"
+                                    value={sentence.translation || ''}
+                                    onChange={(e) => handleTranslationChange(index, e.target.value)}
+                                    placeholder="中文对照（没有则手填）"
+                                    aria-label={`Chinese translation for sentence ${index + 1}`}
+                                    className="w-full h-8 px-sm bg-transparent border-b border-outline-variant text-label-sm text-on-surface-variant outline-none focus:border-primary placeholder:text-outline"
+                                  />
+                                </label>
+                              </>
                             )}
-                            <label className="mt-xs block">
-                              <span className="sr-only">Chinese for sentence {index + 1}</span>
-                              <input
-                                type="text"
-                                value={sentence.translation || ''}
-                                onChange={(e) => handleTranslationChange(index, e.target.value)}
-                                placeholder="中文对照（没有则手填）"
-                                aria-label={`Chinese translation for sentence ${index + 1}`}
-                                className="w-full h-8 px-sm bg-transparent border-b border-outline-variant text-label-sm text-on-surface-variant outline-none focus:border-primary placeholder:text-outline"
-                              />
-                            </label>
                           </li>
                         );
                       })}
@@ -924,6 +1285,22 @@ function LanguageLearning() {
                       <span className="font-mono-utility">
                         A {formatTime(regionStart)} → B {formatTime(regionEnd)}
                       </span>
+                      {sentences.length === 0 && (
+                        <button
+                          type="button"
+                          onClick={toggleLoopPlay}
+                          aria-label={isPlaying ? 'Pause' : 'Play'}
+                          aria-pressed={isPlaying}
+                          className={`h-9 px-sm rounded-lg text-label-sm inline-flex items-center gap-1 ${
+                            isPlaying
+                              ? 'bg-primary text-on-primary'
+                              : 'bg-surface-container-high border border-outline-variant text-on-surface'
+                          }`}
+                        >
+                          {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                          {isPlaying ? 'Pause' : 'Play'}
+                        </button>
+                      )}
                       <label className="flex items-center gap-1.5">
                         Speed
                         <select
@@ -1074,9 +1451,11 @@ function LanguageLearning() {
                                   )}
                                 </span>
                                 <span className="text-body-sm text-on-surface break-words">
-                                  {hidden ? '••••••••' : sentence.text}
+                                  {hidden || practiceMode === 'cloze' || practiceMode === 'dictation'
+                                    ? '••••••••'
+                                    : sentence.text}
                                 </span>
-                                {!hidden && sentence.translation && subtitleMode === 'bilingual' && (
+                                {!hidden && practiceMode !== 'cloze' && practiceMode !== 'dictation' && sentence.translation && subtitleMode === 'bilingual' && (
                                   <span className="block text-label-sm text-on-surface-variant">
                                     {sentence.translation}
                                   </span>
@@ -1249,7 +1628,7 @@ function LanguageLearning() {
                               {sentenceProgress.attempts === 1 ? 'attempt' : 'attempts'}
                             </p>
                           )}
-                          {dictationResult && (
+                          {practiceMode === 'dictation' && dictationResult && (
                             <div className="mt-xs text-label-sm">
                               <p className="text-primary font-label-md">
                                 Dictation score: {dictationResult.score}% ({dictationResult.matched}/
@@ -1283,7 +1662,7 @@ function LanguageLearning() {
                             {practiceError}
                           </p>
                         )}
-                        {(spokenText || scoreResult) && (
+                        {practiceMode === 'shadowing' && (spokenText || scoreResult) && (
                           <div className="mt-xs text-label-sm">
                             {spokenText && <p className="text-on-surface">You said: “{spokenText}”</p>}
                             {scoreResult && (
