@@ -4,6 +4,7 @@ import WaveformStage from './components/WaveformStage';
 import ControlDeck from './components/ControlDeck';
 import { trackEvent, trackPageview, EVENTS, FUNNEL_EVENTS, FUNNEL_ACTIONS, FUNNEL_RESULTS } from './lib/analytics';
 import LanguageLearning from './pages/LanguageLearning';
+import LandingSections from './components/LandingSections';
 import AnalyticsTags from './components/AnalyticsTags';
 
 function App() {
@@ -447,6 +448,9 @@ function App() {
           </div>
         )}
       </section>
+
+      {/* Audio repeater word-family sections: steps, example, settings, links, FAQ, back-to-tool */}
+      <LandingSections />
 
       {/* What Is an Audio Repeater */}
       <section className="mt-[60px] py-16 border-t border-outline-variant bg-surface">
