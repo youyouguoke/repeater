@@ -859,6 +859,9 @@ function LanguageLearning() {
           <h1 className="font-headline-md text-headline-md text-on-surface mb-xs">
             Learn English by Intensive Listening
           </h1>
+          <p className="text-label-sm text-on-surface-variant mb-xs">
+            The looping tool is embedded right below — set A and B around one sentence and it repeats until you hear every word.
+          </p>
           <p className="max-w-2xl font-body-lg text-body-lg text-on-surface-variant">
             Paste a link to an English video or upload one, pick a single sentence, and loop it until you hear
             every word — then shadow and dictate it.
@@ -868,12 +871,13 @@ function LanguageLearning() {
         {/* Section 1: Loop right on this page: paste a link or upload */}
         <section id="loop-tool" className="mb-lg">
           <h2 className="font-headline-md text-headline-sm text-on-surface mb-xs">
-            Loop right on this page: paste a link or upload
+            Set one sentence as an A-B loop — the tool is right here
           </h2>
           <p className="max-w-2xl text-body-md text-on-surface-variant mb-md">
-            The looping tool is right here — paste a direct video link or upload a file, set start and end points, and
-            loop the same segment. Everything runs in your browser: free, no install, and your video never leaves your
-            device. For looping a local video file, you can also try the <a href="/video" className="text-primary hover:underline">video repeater</a>.
+            Intensive listening works one sentence at a time. Paste a YouTube link or a direct video link (or upload a
+            file), click a sentence in the caption list, and the player loops exactly that sentence between your A and
+            B points — no download, no upload, everything stays in your browser. To loop a local audio or video file
+            without captions, the <a href="/video" className="text-primary hover:underline">video repeater</a> is a good companion.
           </p>
 
           {/* Source input: link + upload side by side, always visible */}
@@ -1915,102 +1919,93 @@ function LanguageLearning() {
           </div>
         </section>
 
-        {/* Section 2: Step-by-step intensive listening routine */}
+        {/* Section 2: Three-step shadowing: listen → repeat → compare */}
         <section className="mb-lg">
           <h2 className="font-headline-md text-headline-sm text-on-surface mb-md text-center">
-            How to practice intensive listening, step by step
-          </h2>
-          <div className="max-w-3xl mx-auto space-y-sm">
-            <div className="p-md bg-surface border border-outline-variant rounded-xl">
-              <p className="font-label-md text-label-md text-on-surface mb-xs">1. Paste a link</p>
-              <p className="text-body-md text-on-surface-variant">
-                Copy the link of an English video — a TED talk, an interview, a vlog — and paste it into the tool above. Or upload a local file; both work without leaving your browser.
-              </p>
-            </div>
-            <div className="p-md bg-surface border border-outline-variant rounded-xl">
-              <p className="font-label-md text-label-md text-on-surface mb-xs">2. Fetch the subtitles</p>
-              <p className="text-body-md text-on-surface-variant">
-                Press Load and the page fetches the English captions and turns them into a numbered sentence list with timestamps. No file is downloaded or uploaded in the process.
-              </p>
-            </div>
-            <div className="p-md bg-surface border border-outline-variant rounded-xl">
-              <p className="font-label-md text-label-md text-on-surface mb-xs">3. Pick one sentence</p>
-              <p className="text-body-md text-on-surface-variant">
-                Click a sentence in the list. The player jumps straight to it — that sentence becomes your working unit for intensive listening, not the whole video.
-              </p>
-            </div>
-            <div className="p-md bg-surface border border-outline-variant rounded-xl">
-              <p className="font-label-md text-label-md text-on-surface mb-xs">4. Loop the sentence</p>
-              <p className="text-body-md text-on-surface-variant">
-                The sentence loops automatically. Slow the speed to 0.75× if the words blur, and nudge the A/B points until the loop starts at a breath and ends at a drop in pitch. This is where you loop sentences until every word is audible.
-              </p>
-            </div>
-            <div className="p-md bg-surface border border-outline-variant rounded-xl">
-              <p className="font-label-md text-label-md text-on-surface mb-xs">5. Shadow it aloud</p>
-              <p className="text-body-md text-on-surface-variant">
-                Speak along with the loop, copying the rhythm and intonation. Use the microphone check to record your attempt and see which words the recognition matched.
-              </p>
-            </div>
-            <div className="p-md bg-surface border border-outline-variant rounded-xl">
-              <p className="font-label-md text-label-md text-on-surface mb-xs">6. Dictation check</p>
-              <p className="text-body-md text-on-surface-variant">
-                Hide the subtitles, listen once more, and type the sentence from memory. The dictation practice check scores your text word by word against the original line, so you can see exactly which sounds you still miss. Then move to the next sentence.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* Section 3: Three-step shadowing */}
-        <section className="mb-lg">
-          <h2 className="font-headline-md text-headline-sm text-on-surface mb-md text-center">
-            Three-step shadowing: listen once, loop segments, read along and compare
+            Three-step shadowing: listen, repeat, compare
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-md">
             <div className="p-md bg-surface border border-outline-variant rounded-xl">
-              <p className="font-label-md text-label-md text-on-surface mb-xs">1. Listen once</p>
+              <p className="font-label-md text-label-md text-on-surface mb-xs">1. Listen</p>
               <p className="text-body-md text-on-surface-variant">
-                Play the whole segment from start to end without stopping. Get the general meaning before you touch any
-                loop points.
+                Click one sentence in the list — it loops automatically. Let it play two or three times without
+                speaking, until you can follow every word and hear where the linking and weak forms sit.
               </p>
             </div>
             <div className="p-md bg-surface border border-outline-variant rounded-xl">
-              <p className="font-label-md text-label-md text-on-surface mb-xs">2. Loop segments</p>
+              <p className="font-label-md text-label-md text-on-surface mb-xs">2. Repeat</p>
               <p className="text-body-md text-on-surface-variant">
-                Set the start and end points around one sentence and let it repeat. Slow the playback down if the words
-                blur together.
+                Now speak along with the loop, half a beat behind the speaker, copying the rhythm, stress and
+                intonation. Drop the speed to 0.75× if the words blur; the A-B loop keeps repeating so you never lose
+                your place.
               </p>
             </div>
             <div className="p-md bg-surface border border-outline-variant rounded-xl">
-              <p className="font-label-md text-label-md text-on-surface mb-xs">3. Read along and compare</p>
+              <p className="font-label-md text-label-md text-on-surface mb-xs">3. Compare</p>
               <p className="text-body-md text-on-surface-variant">
-                Speak along with the loop, then type what you hear in the dictation box and compare it with the English
-                line to find the sounds you miss.
+                Use the microphone check to record your attempt and see which words the recognition matched, or hide
+                the subtitles and type the sentence from memory — the word-by-word comparison shows exactly which
+                sounds to fix before you move on.
               </p>
             </div>
           </div>
         </section>
 
-        {/* Section 3: Choosing start and end points */}
+        {/* Section 3: Why slowed playback must not change pitch */}
         <section className="mb-lg">
           <h2 className="font-headline-md text-headline-sm text-on-surface mb-md text-center">
-            Choosing start and end points: an example from a real video
+            Why slowed playback for shadowing must not change pitch
           </h2>
-          <div className="max-w-3xl mx-auto p-md bg-surface border border-outline-variant rounded-xl">
-            <p className="font-label-md text-label-md text-on-surface mb-xs">
-              Looping one sentence from a short interview clip
+          <div className="max-w-3xl mx-auto p-md bg-surface border border-outline-variant rounded-xl space-y-sm">
+            <p className="text-body-md text-on-surface-variant">
+              When you slow a sentence to 0.75× or 0.5× for shadowing, the change must stretch time without shifting
+              pitch. Pitch is what carries intonation: the rise on a question, the fall at the end of a statement, the
+              stressed syllable that stands out of the melody. If slowing a sentence also lowered its pitch, you would
+              be copying a different melody — and then sounding wrong when you speak at normal speed.
             </p>
             <p className="text-body-md text-on-surface-variant">
-              Take a three-minute interview where the speaker says one sentence from 00:41.2 to 00:44.6 — say the line
-              “That was harder than I expected, honestly.” Paste the link, load it, and click the matching sentence in
-              the caption list. The 3.4-second sentence loops until you can hear every word. Drop the speed to 0.75× for
-              the first three loops, then back to 1×. Shadow it twice aloud, then hide the subtitles and type it into
-              the dictation box — the check highlights the words you missed, for example the reduced “was” or the
-              linking in “harder than I”. If the loop cuts off the first syllable, drag the A marker a little earlier,
-              to about 00:41.0; if it clips the last word, drag the B marker to about 00:44.8. Aim for boundaries at
-              natural pauses: a breath before the sentence and a drop in pitch after it make the loop feel seamless.
-              Repeat the same sequence for the next five sentences and you have finished a focused intensive listening
-              session in under ten minutes.
+              Pitch-preserving slow playback keeps every vowel and intonation contour at its original height while
+              giving your mouth more time to reach it. Practice slowly at 0.75×, then return to 1× — the shape of the
+              sentence you practiced is the shape you produce, only faster. The speed selector on this page works this
+              way, so slowed shadowing always trains the real intonation of the speaker, not a transposed version.
             </p>
+          </div>
+        </section>
+
+        {/* Section 4: Common language-learning settings */}
+        <section className="mb-lg">
+          <h2 className="font-headline-md text-headline-sm text-on-surface mb-md text-center">
+            Common language-learning settings
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-md max-w-4xl mx-auto">
+            <div className="p-md bg-surface border border-outline-variant rounded-xl">
+              <p className="font-label-md text-label-md text-on-surface mb-xs">First pass — natural speed</p>
+              <p className="text-body-md text-on-surface-variant">
+                Loop the whole sentence at 1× with the A/B points at the sentence bounds (a breath before, a pitch drop
+                after). Listen two or three times before touching anything else.
+              </p>
+            </div>
+            <div className="p-md bg-surface border border-outline-variant rounded-xl">
+              <p className="font-label-md text-label-md text-on-surface mb-xs">Decoding pass — 0.75×</p>
+              <p className="text-body-md text-on-surface-variant">
+                When words blur together, drop to 0.75× and keep looping. Nudge the A marker slightly earlier if the
+                first syllable is clipped, and the B marker slightly later if the last word is cut off.
+              </p>
+            </div>
+            <div className="p-md bg-surface border border-outline-variant rounded-xl">
+              <p className="font-label-md text-label-md text-on-surface mb-xs">Fast or connected speech — 0.5×</p>
+              <p className="text-body-md text-on-surface-variant">
+                For heavily reduced lines — contractions, linking, weak forms — 0.5× makes each individual sound
+                audible. Use it for a few loops only, then climb back up through 0.75× to 1×.
+              </p>
+            </div>
+            <div className="p-md bg-surface border border-outline-variant rounded-xl">
+              <p className="font-label-md text-label-md text-on-surface mb-xs">Output pass — 1× plus shadowing</p>
+              <p className="text-body-md text-on-surface-variant">
+                Return to 1×, hide the subtitles, shadow aloud over the loop, then type the sentence from memory in the
+                dictation box. About 30 seconds per sentence like this fills a focused five-minute session.
+              </p>
+            </div>
           </div>
         </section>
 
