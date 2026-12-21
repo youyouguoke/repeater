@@ -33,6 +33,9 @@ import {
   downloadTextFile,
   loadPracticeState,
   savePracticeState,
+  buildSentenceList,
+  highlightSentenceWord,
+  setSentenceTranslation,
 } from '../lib/languagePractice';
 import {
   scoreDictation,
@@ -99,6 +102,8 @@ function LanguageLearning() {
   const [spokenText, setSpokenText] = useState('');
   const [scoreResult, setScoreResult] = useState(null);
   const [practiceError, setPracticeError] = useState('');
+  // Word click under the player: highlight one token and expand its short gloss.
+  const [selectedWord, setSelectedWord] = useState(null);
   // Guided 5-minute session: current step (0 listen → 1 shadow → 2 check →
   // 3 next), per-sentence dictation drafts/results, and the persisted
   // dictation scores from src/lib/dictation.js.
@@ -231,10 +236,12 @@ function LanguageLearning() {
           // local progress never leak across different videos.
           const videoId = extractVideoId(parsed.url) || parsed.url;
           setSentences(
-            result.sentences.map((sentence, index) => ({
-              ...sentence,
-              id: `${videoId}:${sentence.id || index + 1}`,
-            }))
+            buildSentenceList(
+              result.sentences.map((sentence, index) => ({
+                ...sentence,
+                id: `${videoId}:${sentence.id || index + 1}`,
+              }))
+            )
           );
           setCurrentIndex(0);
           setGuidedStep(0);
@@ -242,6 +249,7 @@ function LanguageLearning() {
           setHiddenSentences({});
           setSpokenText('');
           setScoreResult(null);
+          setSelectedWord(null);
           setDictationBySentence({});
           setLinkStatus({
             tone: 'ok',
@@ -364,6 +372,7 @@ function LanguageLearning() {
       setSpokenText('');
       setScoreResult(null);
       setPracticeError('');
+      setSelectedWord(null);
       const start = Math.max(0, sentence.start - 0.1);
       const end = duration > 0 && file
         ? Math.min(sentence.end + 0.1, duration)
@@ -392,6 +401,23 @@ function LanguageLearning() {
   const handleNextSentence = useCallback(() => {
     if (currentIndex < sentences.length - 1) loopSentence(currentIndex + 1);
   }, [currentIndex, sentences.length, loopSentence]);
+
+  const handleSelectWord = useCallback((sentenceIndex, wordIndex) => {
+    const sentence = sentences[sentenceIndex];
+    if (!sentence) return;
+    const highlight = highlightSentenceWord(sentence.text, wordIndex);
+    if (!highlight.highlighted) return;
+    setSelectedWord({
+      sentenceIndex,
+      wordIndex: highlight.wordIndex,
+      word: highlight.word,
+      definition: highlight.definition,
+    });
+  }, [sentences]);
+
+  const handleTranslationChange = useCallback((index, value) => {
+    setSentences((prev) => setSentenceTranslation(prev, index, value));
+  }, []);
 
   const handleAddManualSentence = useCallback(() => {
     const text = manualText.trim();
@@ -778,6 +804,118 @@ function LanguageLearning() {
                     onEnded={handleVideoEnded}
                     onReady={handleDurationChange}
                   />
+                )}
+
+                {sentences.length > 0 && (
+                  <div
+                    className="bg-surface-container-low border border-outline-variant rounded-xl p-sm space-y-sm"
+                    data-sentence-practice="list"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="font-label-md text-label-md text-on-surface flex items-center gap-1.5">
+                        <ListChecks className="w-4 h-4 text-primary" />
+                        Sentences
+                      </p>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={handlePreviousSentence}
+                          disabled={currentIndex <= 0}
+                          aria-label="Previous sentence"
+                          className="h-9 px-sm border border-outline-variant rounded-lg text-label-sm text-on-surface hover:bg-surface-container-high disabled:opacity-40 inline-flex items-center gap-1"
+                        >
+                          <ChevronLeft className="w-3.5 h-3.5" />
+                          Previous
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleNextSentence}
+                          disabled={currentIndex >= sentences.length - 1}
+                          aria-label="Next sentence"
+                          className="h-9 px-sm border border-outline-variant rounded-lg text-label-sm text-on-surface hover:bg-surface-container-high disabled:opacity-40 inline-flex items-center gap-1"
+                        >
+                          Next
+                          <ChevronRight className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                    <ol className="space-y-xs max-h-80 overflow-y-auto" aria-label="Sentence list">
+                      {sentences.map((sentence, index) => {
+                        const tokens = (sentence.text || '').split(/(\s+)/);
+                        let wordIndex = -1;
+                        const wordSelected =
+                          selectedWord && selectedWord.sentenceIndex === index ? selectedWord : null;
+                        return (
+                          <li
+                            key={sentence.id || index}
+                            className={`rounded-lg border p-sm ${
+                              index === currentIndex
+                                ? 'border-primary bg-primary/10'
+                                : 'border-outline-variant bg-surface-container-lowest'
+                            }`}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => loopSentence(index)}
+                              aria-current={index === currentIndex ? 'true' : undefined}
+                              aria-label={`Loop sentence ${index + 1} from ${formatTime(sentence.start)} to ${formatTime(sentence.end)}`}
+                              className="w-full text-left"
+                            >
+                              <span className="block font-mono-utility text-label-sm text-on-surface-variant">
+                                {index + 1}. {formatTime(sentence.start)} – {formatTime(sentence.end)}
+                              </span>
+                            </button>
+                            <p className="mt-xs text-body-sm text-on-surface break-words leading-relaxed">
+                              {tokens.map((token, tokenIndex) => {
+                                if (!token.trim()) {
+                                  return <span key={`sp-${tokenIndex}`}>{token}</span>;
+                                }
+                                wordIndex += 1;
+                                const thisWord = wordIndex;
+                                const highlighted =
+                                  wordSelected && wordSelected.wordIndex === thisWord;
+                                return (
+                                  <button
+                                    key={`w-${tokenIndex}`}
+                                    type="button"
+                                    onClick={() => handleSelectWord(index, thisWord)}
+                                    aria-pressed={highlighted}
+                                    className={`rounded px-0.5 ${
+                                      highlighted
+                                        ? 'bg-primary text-on-primary'
+                                        : 'hover:bg-primary/10'
+                                    }`}
+                                  >
+                                    {token}
+                                  </button>
+                                );
+                              })}
+                            </p>
+                            {wordSelected && (
+                              <p
+                                className="mt-xs text-label-sm text-primary"
+                                role="status"
+                                aria-live="polite"
+                              >
+                                {wordSelected.word}: {wordSelected.definition?.text || '暂无内置释义'}
+                              </p>
+                            )}
+                            <label className="mt-xs block">
+                              <span className="sr-only">Chinese for sentence {index + 1}</span>
+                              <input
+                                type="text"
+                                value={sentence.translation || ''}
+                                onChange={(e) => handleTranslationChange(index, e.target.value)}
+                                placeholder="中文对照（没有则手填）"
+                                aria-label={`Chinese translation for sentence ${index + 1}`}
+                                className="w-full h-8 px-sm bg-transparent border-b border-outline-variant text-label-sm text-on-surface-variant outline-none focus:border-primary placeholder:text-outline"
+                              />
+                            </label>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  </div>
                 )}
 
                 {youtubeSource && (
