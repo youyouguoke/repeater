@@ -54,6 +54,7 @@ import {
   dictationResultsToText,
   dictationResultsToCsv,
 } from '../lib/dictation';
+import '../styles/language-learning.css';
 
 // FAQ content is also rendered as FAQPage JSON-LD so search engines can
 // extract the question/answer pairs.
@@ -144,6 +145,8 @@ function LanguageLearning() {
   const [dictationBySentence, setDictationBySentence] = useState({});
   const [dictationProgress, setDictationProgress] = useState(() => loadDictationProgress());
   const recognitionRef = useRef(null);
+  const practiceModesRef = useRef(null);
+  const practicePanelSwipeRef = useRef({ x: 0, y: 0 });
 
   const videoRef = useRef(null);
   const youtubePlayerRef = useRef(null);
@@ -197,6 +200,20 @@ function LanguageLearning() {
       }
     } catch {
       // Preference storage is optional; the in-memory mode still works.
+    }
+  }, [practiceMode]);
+
+  useEffect(() => {
+    const scroller = practiceModesRef.current;
+    if (!scroller || typeof scroller.scrollBy !== 'function') return;
+    const selected = scroller.querySelector('[aria-selected="true"]');
+    if (!selected || typeof selected.getBoundingClientRect !== 'function') return;
+    const scrollerRect = scroller.getBoundingClientRect();
+    const selectedRect = selected.getBoundingClientRect();
+    if (selectedRect.left < scrollerRect.left - 1) {
+      scroller.scrollBy({ left: selectedRect.left - scrollerRect.left - 8, behavior: 'smooth' });
+    } else if (selectedRect.right > scrollerRect.right + 1) {
+      scroller.scrollBy({ left: selectedRect.right - scrollerRect.right + 8, behavior: 'smooth' });
     }
   }, [practiceMode]);
 
@@ -471,6 +488,38 @@ function LanguageLearning() {
     setPracticeMode(switchPracticeMode(mode));
   }, []);
 
+  // Narrow screens: swipe the practice panel sideways to switch mode.
+  // The mode tab strip itself scrolls horizontally via language-learning.css.
+  const handlePracticePanelTouchStart = useCallback((event) => {
+    const touch = event.changedTouches && event.changedTouches[0];
+    if (!touch) return;
+    practicePanelSwipeRef.current = { x: touch.clientX, y: touch.clientY };
+  }, []);
+
+  const handlePracticePanelTouchEnd = useCallback((event) => {
+    const narrow = typeof window !== 'undefined'
+      && typeof window.matchMedia === 'function'
+      && window.matchMedia('(max-width: 767px)').matches;
+    if (!narrow) return;
+    const rawTarget = event.target;
+    const element = rawTarget && typeof rawTarget.closest === 'function'
+      ? rawTarget
+      : rawTarget && rawTarget.parentElement;
+    if (element && element.closest('input, textarea, select, button, a, [data-practice-modes="scroller"]')) {
+      return;
+    }
+    const touch = event.changedTouches && event.changedTouches[0];
+    if (!touch) return;
+    const dx = touch.clientX - practicePanelSwipeRef.current.x;
+    const dy = touch.clientY - practicePanelSwipeRef.current.y;
+    if (Math.abs(dx) < 56 || Math.abs(dx) <= Math.abs(dy)) return;
+    const index = PRACTICE_MODE_BUTTONS.findIndex((item) => item.id === practiceMode);
+    if (index < 0) return;
+    const next = PRACTICE_MODE_BUTTONS[index + (dx < 0 ? 1 : -1)];
+    if (!next) return;
+    handlePracticeModeChange(next.id);
+  }, [practiceMode, handlePracticeModeChange]);
+
   const handleSentenceNoteChange = useCallback((value) => {
     const sentence = sentences[currentIndex];
     if (!sentence) return;
@@ -722,7 +771,7 @@ function LanguageLearning() {
   };
 
   return (
-    <div className="min-h-screen bg-surface text-on-surface">
+    <div className="language-learning-page min-h-screen bg-surface text-on-surface" data-page="language-learning">
       {/* Top Navigation */}
       <header className="bg-surface sticky top-0 z-50 border-b border-outline-variant">
         <div className="flex justify-between items-center h-16 px-gutter max-w-max-width mx-auto">
@@ -876,9 +925,9 @@ function LanguageLearning() {
 
           {/* Workspace: player + timeline + controls + subtitles */}
           <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-lg md:p-xl shadow-sm space-y-4">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-lg">
+            <div className="ll-practice-grid grid grid-cols-1 lg:grid-cols-3 gap-lg">
               {/* Player column */}
-              <div className="lg:col-span-2 space-y-2">
+              <div className="ll-player-column lg:col-span-2 space-y-2 min-w-0">
                 {youtubeSource ? (
                   <YouTubeSentencePlayer
                     source={youtubeSource}
@@ -908,7 +957,7 @@ function LanguageLearning() {
 
                 {sentences.length > 0 && (
                   <div
-                    className="bg-surface-container-low border border-outline-variant rounded-xl p-sm space-y-sm min-w-0 max-w-full"
+                    className="ll-sentence-practice bg-surface-container-low border border-outline-variant rounded-xl p-sm space-y-sm min-w-0 max-w-full"
                     data-sentence-practice="list"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -916,20 +965,21 @@ function LanguageLearning() {
                         <ListChecks className="w-4 h-4 text-primary" />
                         Sentences
                       </p>
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div className="ll-playback-actions flex flex-wrap items-center gap-2">
                         <button
                           type="button"
                           onClick={toggleLoopPlay}
                           aria-label={isPlaying ? 'Pause' : 'Play'}
                           aria-pressed={isPlaying}
-                          className={`h-9 px-sm rounded-lg text-label-sm inline-flex items-center gap-1 ${
+                          data-playback-state={isPlaying ? 'playing' : 'paused'}
+                          className={`ll-play-toggle h-9 px-sm rounded-lg text-label-sm inline-flex items-center gap-1 ${
                             isPlaying
                               ? 'bg-primary text-on-primary'
                               : 'border border-outline-variant text-on-surface hover:bg-surface-container-high'
                           }`}
                         >
                           {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-                          {isPlaying ? 'Pause' : 'Play'}
+                          <span className="ll-play-toggle-label">{isPlaying ? 'Pause' : 'Play'}</span>
                         </button>
                         <button
                           type="button"
@@ -953,11 +1003,13 @@ function LanguageLearning() {
                         </button>
                       </div>
                     </div>
-                    <div className="space-y-xs min-w-0">
+                    <div className="ll-practice-modes-wrap space-y-xs min-w-0">
                       <p className="text-label-sm text-on-surface-variant">Practice mode</p>
                       <div
-                        className="flex w-full flex-nowrap gap-2 overflow-x-auto overscroll-x-contain pb-1"
+                        ref={practiceModesRef}
+                        className="ll-practice-modes flex w-full flex-nowrap gap-2 overflow-x-auto overscroll-x-contain pb-1"
                         role="tablist"
+                        aria-orientation="horizontal"
                         aria-label="Practice mode"
                         data-practice-modes="scroller"
                       >
@@ -973,7 +1025,7 @@ function LanguageLearning() {
                               aria-selected={selected}
                               aria-controls="practice-mode-panel"
                               onClick={() => handlePracticeModeChange(item.id)}
-                              className={`flex-shrink-0 h-9 px-md rounded-lg border text-label-sm whitespace-nowrap ${
+                              className={`ll-practice-mode flex-shrink-0 h-9 px-md rounded-lg border text-label-sm whitespace-nowrap ${
                                 selected
                                   ? 'bg-primary text-on-primary border-primary'
                                   : 'bg-surface-container-high border-outline-variant text-on-surface hover:bg-surface-container'
@@ -991,7 +1043,9 @@ function LanguageLearning() {
                       role="tabpanel"
                       aria-labelledby={`practice-mode-${practiceMode}`}
                       data-practice-mode={practiceMode}
-                      className="rounded-lg border border-outline-variant bg-surface-container-lowest p-sm space-y-sm"
+                      className="ll-practice-panel rounded-lg border border-outline-variant bg-surface-container-lowest p-sm space-y-sm"
+                      onTouchStart={handlePracticePanelTouchStart}
+                      onTouchEnd={handlePracticePanelTouchEnd}
                     >
                       {practiceMode === 'subtitles' && activeSentence && (
                         <div data-practice-panel="subtitles" className="space-y-xs">
@@ -1291,14 +1345,15 @@ function LanguageLearning() {
                           onClick={toggleLoopPlay}
                           aria-label={isPlaying ? 'Pause' : 'Play'}
                           aria-pressed={isPlaying}
-                          className={`h-9 px-sm rounded-lg text-label-sm inline-flex items-center gap-1 ${
+                          data-playback-state={isPlaying ? 'playing' : 'paused'}
+                          className={`ll-play-toggle h-9 px-sm rounded-lg text-label-sm inline-flex items-center gap-1 ${
                             isPlaying
                               ? 'bg-primary text-on-primary'
                               : 'bg-surface-container-high border border-outline-variant text-on-surface'
                           }`}
                         >
                           {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-                          {isPlaying ? 'Pause' : 'Play'}
+                          <span className="ll-play-toggle-label">{isPlaying ? 'Pause' : 'Play'}</span>
                         </button>
                       )}
                       <label className="flex items-center gap-1.5">
