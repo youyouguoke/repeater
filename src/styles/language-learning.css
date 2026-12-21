@@ -1,0 +1,121 @@
+/*
+ * Language-learning page only.
+ * Imported from src/pages/LanguageLearning.jsx. Every rule is scoped to
+ * .language-learning-page so navigation, ads, and other routes keep their
+ * existing appearance. Does not add speed or repeat-count controls.
+ */
+
+.language-learning-page .ll-practice-grid {
+  min-width: 0;
+}
+
+.language-learning-page .ll-player-column,
+.language-learning-page .ll-sentence-practice,
+.language-learning-page .ll-practice-modes-wrap {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.language-learning-page .ll-practice-modes {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 0.5rem;
+  padding: 2px 2px 6px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-outline-variant) transparent;
+}
+
+.language-learning-page .ll-practice-modes::-webkit-scrollbar {
+  height: 4px;
+}
+
+.language-learning-page .ll-practice-modes::-webkit-scrollbar-thumb {
+  background: var(--color-outline-variant);
+  border-radius: 999px;
+}
+
+.language-learning-page .ll-practice-mode {
+  flex: 0 0 auto;
+  min-width: 5.5rem;
+  scroll-snap-align: start;
+  white-space: nowrap;
+}
+
+.language-learning-page .ll-play-toggle {
+  border-style: solid;
+  border-width: 1px;
+  min-width: 5.75rem;
+  justify-content: center;
+  font-weight: 600;
+}
+
+.language-learning-page .ll-play-toggle[data-playback-state="playing"],
+.language-learning-page .ll-play-toggle[aria-pressed="true"] {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #fdfdff;
+  box-shadow: inset 0 0 0 2px rgba(253, 253, 255, 0.85);
+}
+
+.language-learning-page .ll-play-toggle[data-playback-state="paused"],
+.language-learning-page .ll-play-toggle[aria-pressed="false"] {
+  background-color: var(--color-surface-container-lowest);
+  border-color: var(--color-outline-variant);
+  border-width: 2px;
+  color: var(--color-on-surface);
+  box-shadow: none;
+}
+
+.language-learning-page .ll-play-toggle-label {
+  font-weight: 700;
+}
+
+@media (max-width: 767px) {
+  .language-learning-page .ll-practice-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .language-learning-page .ll-practice-modes-wrap {
+    position: relative;
+  }
+
+  .language-learning-page .ll-practice-modes-wrap::after {
+    content: "";
+    position: absolute;
+    top: 1.25rem;
+    right: 0;
+    bottom: 0.35rem;
+    width: 1.75rem;
+    pointer-events: none;
+    background: linear-gradient(90deg, rgba(239, 244, 255, 0), var(--color-surface-container-low));
+  }
+
+  .language-learning-page .ll-practice-modes {
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+  }
+
+  .language-learning-page .ll-practice-panel {
+    touch-action: pan-y;
+  }
+
+  .language-learning-page .ll-playback-actions {
+    width: 100%;
+  }
+
+  .language-learning-page .ll-play-toggle {
+    min-height: 2.75rem;
+    min-width: 6.5rem;
+  }
+}
