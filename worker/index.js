@@ -128,6 +128,41 @@ async function handleEvents(request, env) {
   return new Response(null, { status: 204 })
 }
 
+// SPA document response used by client routes: asset body, original headers
+// (language and tracking) preserved, analytics CSP applied. Null-body
+// statuses must not be given a body — that throws and becomes error 1101.
+async function serveAssetDocument(request, env) {
+  const response = await env.ASSETS.fetch(request)
+  const headers = new Headers(response.headers)
+  headers.set('Content-Security-Policy', CSP)
+  const status = response.status
+  const nullBody = status === 101 || status === 204 || status === 205 || status === 304
+  return new Response(nullBody ? null : response.body, {
+    status,
+    statusText: response.statusText,
+    headers,
+  })
+}
+
+// /audio-repeater-for-music-practice is a client route. Serve the same SPA
+// asset document as other client routes, and never throw.
+async function serveMusicPracticeDocument(request, env) {
+  try {
+    if (!env || !env.ASSETS || typeof env.ASSETS.fetch !== 'function') {
+      return json(503, { error: 'assets_unavailable' })
+    }
+    try {
+      return await serveAssetDocument(request, env)
+    } catch {
+      const indexUrl = new URL(request.url)
+      indexUrl.pathname = '/'
+      return await serveAssetDocument(new Request(indexUrl, request), env)
+    }
+  } catch {
+    return json(503, { error: 'assets_unavailable' })
+  }
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url)
@@ -152,6 +187,11 @@ export default {
         status: 301,
         headers: { Location: '/youtube' + url.search },
       })
+    }
+    // Client route (no .html). Fall through to the SPA asset document, and
+    // do not let an asset exception become Cloudflare error 1101.
+    if (url.pathname === '/audio-repeater-for-music-practice' || url.pathname === '/audio-repeater-for-music-practice/') {
+      return await serveMusicPracticeDocument(request, env)
     }
     // Everything else: the static SPA assets, with the analytics CSP.
     const response = await env.ASSETS.fetch(request)
