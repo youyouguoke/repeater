@@ -4,6 +4,7 @@ import WaveformStage from './components/WaveformStage';
 import ControlDeck from './components/ControlDeck';
 import { trackEvent, trackPageview, EVENTS, FUNNEL_EVENTS, FUNNEL_ACTIONS, FUNNEL_RESULTS } from './lib/analytics';
 import LanguageLearning from './pages/LanguageLearning';
+import MusicPractice from './pages/MusicPractice';
 import LandingSections from './components/LandingSections';
 import AnalyticsTags from './components/AnalyticsTags';
 
@@ -218,6 +219,10 @@ function App() {
 
   if (typeof window !== 'undefined' && window.location.pathname.replace(/\/+$/, '') === '/language-learning') {
     return <LanguageLearning />;
+  }
+
+  if (typeof window !== 'undefined' && window.location.pathname.replace(/\/+$/, '') === '/audio-repeater-for-music-practice') {
+    return <MusicPractice />;
   }
 
   return (
