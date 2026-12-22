@@ -119,3 +119,19 @@
     min-width: 6.5rem;
   }
 }
+
+/* Hide Material Symbol ligature names until the icon font is ready. */
+html:not(.material-symbols-ready) .language-learning-page .material-symbols-outlined {
+  visibility: hidden !important;
+  color: transparent !important;
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  min-width: 1em;
+  max-width: 1em;
+  overflow: hidden;
+  line-height: 1;
+  white-space: nowrap;
+  vertical-align: middle;
+  flex: 0 0 1em;
+}
