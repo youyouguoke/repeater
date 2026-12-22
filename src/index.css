@@ -229,3 +229,21 @@ summary:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
+
+/* Video repeater and language-learning only: hide Material Symbol ligature
+   names until that icon font is ready. Does not change body text or font-display. */
+html:not(.material-symbols-ready) .video-repeater-page .material-symbols-outlined,
+html:not(.material-symbols-ready) .language-learning-page .material-symbols-outlined {
+  visibility: hidden !important;
+  color: transparent !important;
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  min-width: 1em;
+  max-width: 1em;
+  overflow: hidden;
+  line-height: 1;
+  white-space: nowrap;
+  vertical-align: middle;
+  flex: 0 0 1em;
+}

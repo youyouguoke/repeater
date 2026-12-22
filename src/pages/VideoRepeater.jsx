@@ -230,7 +230,7 @@ function VideoRepeater() {
   }, [toggleLoopPlay, handleSetStart, handleSetEnd, handleResetRegion, handleStepFrame]);
 
   return (
-    <div className="min-h-screen bg-surface text-on-surface">
+    <div className="video-repeater-page min-h-screen bg-surface text-on-surface">
       {/* Top Navigation */}
       <header className="bg-surface sticky top-0 z-50 border-b border-outline-variant">
         <div className="flex justify-between items-center h-16 px-gutter max-w-max-width mx-auto">

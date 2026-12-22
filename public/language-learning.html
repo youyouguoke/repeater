@@ -88,6 +88,21 @@
         font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz 24';
         vertical-align: middle;
       }
+      /* Ligature names stay blank until Material Symbols Outlined is ready. Layout after load is unchanged. */
+      html:not(.material-symbols-ready) .material-symbols-outlined {
+        visibility: hidden !important;
+        color: transparent !important;
+        display: inline-block;
+        width: 1em;
+        height: 1em;
+        min-width: 1em;
+        max-width: 1em;
+        overflow: hidden;
+        line-height: 1;
+        white-space: nowrap;
+        vertical-align: middle;
+        flex: 0 0 1em;
+      }
       /* Custom scrollbar */
       ::-webkit-scrollbar { width: 6px; }
       ::-webkit-scrollbar-track { background: transparent; }
@@ -100,6 +115,66 @@
       .diff-extra { background: #ffdbcd; color: #7d2d00; border-radius: 2px; padding: 0 1px; text-decoration: line-through; }
       .diff-ok { color: #0b1c30; }
     </style>
+    <script>
+      (function () {
+        var spec = '24px "Material Symbols Outlined"';
+        var sample = 'check_circle';
+        var started = Date.now();
+        function reveal() {
+          document.documentElement.classList.add('material-symbols-ready');
+        }
+        function materialFaceLoaded() {
+          var loaded = false;
+          if (!document.fonts || !document.fonts.forEach) return false;
+          document.fonts.forEach(function (face) {
+            var family = String(face.family || '').replace(/['"]/g, '');
+            if (family.indexOf('Material Symbols') !== -1 && face.status === 'loaded') loaded = true;
+          });
+          return loaded;
+        }
+        function measureReady() {
+          if (!document.body) return false;
+          var probe = document.createElement('span');
+          probe.setAttribute('aria-hidden', 'true');
+          probe.textContent = sample;
+          probe.style.cssText = 'position:absolute;left:-9999px;top:0;font-size:24px;line-height:1;white-space:nowrap;font-family:"Material Symbols Outlined";font-feature-settings:"liga";-webkit-font-feature-settings:"liga";visibility:hidden;pointer-events:none;';
+          document.body.appendChild(probe);
+          var width = probe.getBoundingClientRect().width;
+          probe.remove();
+          return width > 0 && width <= 48;
+        }
+        function ready() {
+          return materialFaceLoaded() || measureReady();
+        }
+        function kick() {
+          if (document.fonts && document.fonts.load) {
+            document.fonts.load(spec, sample).catch(function () {});
+          }
+        }
+        function attempt() {
+          if (document.documentElement.classList.contains('material-symbols-ready')) return;
+          if (ready()) reveal();
+        }
+        if (!document.fonts) {
+          reveal();
+          return;
+        }
+        kick();
+        attempt();
+        var timer = setInterval(function () {
+          kick();
+          attempt();
+          if (document.documentElement.classList.contains('material-symbols-ready') || Date.now() - started > 20000) {
+            clearInterval(timer);
+          }
+        }, 150);
+        document.fonts.addEventListener('loadingdone', attempt);
+        document.addEventListener('DOMContentLoaded', attempt);
+        window.addEventListener('load', attempt);
+        var iconLink = document.querySelector('link[href*="Material+Symbols"]');
+        if (iconLink) iconLink.addEventListener('load', function () { kick(); attempt(); });
+      })();
+    </script>
   </head>
   <body class="bg-background text-on-background font-sans antialiased">
     <!-- Navigation -->
