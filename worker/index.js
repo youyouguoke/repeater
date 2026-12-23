@@ -111,7 +111,6 @@ function isProbeRequest(request) {
   return /HeadlessChrome|Playwright|Puppeteer|PhantomJS|Selenium/i.test(ua)
 }
 
-overRateLimit function removed-placeholder
 function overRateLimit(request) {
   const key = request.headers.get('x-shipsite-qa-visit')
     || request.headers.get('cf-connecting-ip')
