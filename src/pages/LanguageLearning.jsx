@@ -1980,6 +1980,10 @@ function LanguageLearning() {
           </div>
         </section>
 
+        <p className="max-w-3xl mx-auto text-body-md text-on-surface-variant mb-lg">
+          The same loop habit works outside language study: the <a href="/audio-repeater-for-music-practice" className="text-primary hover:underline">music practice looper</a> is for practice looping on a recording, and the <a href="/video" className="text-primary hover:underline">video repeater</a> loops a local video file.
+        </p>
+
         {/* Section 3: Why slowed playback must not change pitch */}
         <section className="mb-lg">
           <h2 className="font-headline-md text-headline-sm text-on-surface mb-md text-center">

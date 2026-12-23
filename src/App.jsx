@@ -471,6 +471,9 @@ function App() {
             <p>
               Working with YouTube videos instead of local files? Our dedicated guide explains what a <a href="/youtuberepeater" className="text-primary hover:underline">YouTube repeater</a> is and how to loop any part of a YouTube video step by step.
             </p>
+            <p>
+              For instrument drills, follow the <a href="/audio-repeater-for-music-practice" className="text-primary hover:underline">music practice looper</a> for practice looping the hard bars, then bring the speed back up. To loop a local clip instead, use the <a href="/video" className="text-primary hover:underline">video repeater</a>.
+            </p>
           </div>
         </div>
       </section>
