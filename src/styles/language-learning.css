@@ -119,3 +119,170 @@
     min-width: 6.5rem;
   }
 }
+
+/*
+ * Current-sentence original subtitle + Chinese translation, kept with the
+ * player in every practice mode (not inside the subtitle tab).
+ * Desktop: beside the frame. Narrow screens: directly under a smaller sticky player.
+ */
+.language-learning-page .ll-player-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.language-learning-page .ll-player-frame {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.language-learning-page .ll-player-frame > * {
+  max-width: 100%;
+}
+
+.language-learning-page .ll-pinned-captions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--color-outline-variant);
+  border-radius: 0.75rem;
+  background: var(--color-surface-container-low);
+}
+
+.language-learning-page .ll-pinned-kicker {
+  margin: 0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-primary);
+}
+
+.language-learning-page .ll-pinned-original,
+.language-learning-page .ll-pinned-translation {
+  margin: 0;
+  overflow-wrap: break-word;
+  line-height: 1.45;
+}
+
+.language-learning-page .ll-pinned-original {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--color-on-surface);
+}
+
+.language-learning-page .ll-pinned-translation {
+  font-size: 0.875rem;
+  color: var(--color-on-surface-variant);
+}
+
+.language-learning-page .ll-pinned-translation-input {
+  min-width: 0;
+}
+
+.language-learning-page.ll-has-sentences > main {
+  padding-top: 0.5rem;
+}
+
+.language-learning-page.ll-has-sentences .ll-hero {
+  margin-bottom: 0.35rem;
+  padding: 0;
+  min-height: 0;
+}
+
+.language-learning-page.ll-has-sentences .ll-hero > :not(h1) {
+  display: none;
+}
+
+.language-learning-page.ll-has-sentences .ll-hero h1 {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.3;
+}
+
+.language-learning-page.ll-has-sentences .ll-tool-intro {
+  display: none;
+}
+
+.language-learning-page.ll-has-sentences .ll-source-row {
+  margin-bottom: 0.5rem;
+}
+
+.language-learning-page.ll-has-sentences .ll-workspace {
+  padding: 0.75rem;
+}
+
+@media (min-width: 1024px) {
+  .language-learning-page.ll-has-sentences .ll-player-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(13.5rem, 17rem);
+    gap: 0.75rem;
+    align-items: start;
+  }
+
+  .language-learning-page.ll-has-sentences .ll-player-frame {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .language-learning-page.ll-has-sentences .ll-player-frame .aspect-video {
+    width: min(100%, calc((100vh - 14rem) * 16 / 9));
+    max-height: calc(100vh - 14rem);
+    margin-inline: auto;
+  }
+
+  .language-learning-page.ll-has-sentences .ll-pinned-captions {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+    max-height: calc(100vh - 8rem);
+    overflow: auto;
+  }
+}
+
+@media (max-width: 1023px) {
+  .language-learning-page.ll-has-sentences .ll-player-stage {
+    position: sticky;
+    top: 4rem;
+    z-index: 30;
+    gap: 0.4rem;
+    padding-bottom: 0.4rem;
+    background: var(--color-surface-container-lowest);
+    border-bottom: 1px solid var(--color-outline-variant);
+  }
+
+  .language-learning-page.ll-has-sentences .ll-player-frame {
+    order: 1;
+  }
+
+  .language-learning-page.ll-has-sentences .ll-player-frame [aria-live="polite"] {
+    display: none;
+  }
+
+  .language-learning-page.ll-has-sentences .ll-player-frame .aspect-video {
+    width: min(100%, 20rem);
+    max-height: 11.25rem;
+    margin-inline: auto;
+  }
+
+  .language-learning-page.ll-has-sentences .ll-player-frame video {
+    max-height: 11.25rem;
+    width: 100%;
+    object-fit: contain;
+  }
+
+  .language-learning-page.ll-has-sentences .ll-pinned-captions {
+    order: 2;
+    padding: 0.5rem 0.65rem;
+  }
+
+  .language-learning-page.ll-has-sentences .ll-pinned-original {
+    max-height: 6.5em;
+    overflow: auto;
+  }
+}

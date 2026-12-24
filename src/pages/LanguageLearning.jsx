@@ -771,7 +771,7 @@ function LanguageLearning() {
   };
 
   return (
-    <div className="language-learning-page min-h-screen bg-surface text-on-surface" data-page="language-learning">
+    <div className={`language-learning-page min-h-screen bg-surface text-on-surface${sentences.length > 0 ? ' ll-has-sentences' : ''}`} data-page="language-learning">
       {/* Top Navigation */}
       <header className="bg-surface sticky top-0 z-50 border-b border-outline-variant">
         <div className="flex justify-between items-center h-16 px-gutter max-w-max-width mx-auto">
@@ -849,7 +849,7 @@ function LanguageLearning() {
 
       <main className="max-w-max-width mx-auto px-gutter pt-lg pb-xl">
         {/* Compact hero: one line of explanation */}
-        <section className="mb-md signature-fade rounded-xl px-md py-sm">
+        <section className="ll-hero mb-md signature-fade rounded-xl px-md py-sm">
           <div className="flex items-center gap-2 mb-xs">
             <span className="inline-flex items-center gap-1.5 bg-primary-container/10 border border-primary-container/20 px-3 py-1 rounded-full text-[11px] font-bold tracking-wider text-primary uppercase">
               <Languages className="w-3.5 h-3.5" />
@@ -870,10 +870,10 @@ function LanguageLearning() {
 
         {/* Section 1: Loop right on this page: paste a link or upload */}
         <section id="loop-tool" className="mb-lg">
-          <h2 className="font-headline-md text-headline-sm text-on-surface mb-xs">
+          <h2 className="ll-tool-intro font-headline-md text-headline-sm text-on-surface mb-xs">
             Set one sentence as an A-B loop — the tool is right here
           </h2>
-          <p className="max-w-2xl text-body-md text-on-surface-variant mb-md">
+          <p className="ll-tool-intro max-w-2xl text-body-md text-on-surface-variant mb-md">
             Intensive listening works one sentence at a time. Paste a YouTube link or a direct video link (or upload a
             file), click a sentence in the caption list, and the player loops exactly that sentence between your A and
             B points — no download, no upload, everything stays in your browser. To loop a local audio or video file
@@ -881,7 +881,7 @@ function LanguageLearning() {
           </p>
 
           {/* Source input: link + upload side by side, always visible */}
-          <div className="mb-md">
+          <div className="ll-source-row mb-md">
             <div className="flex flex-col md:flex-row gap-sm">
               <div className="flex-1 flex items-center gap-sm bg-surface-container-lowest border border-outline-variant rounded-xl px-md py-sm focus-within:border-primary transition-colors">
                 <Link2 className="w-4 h-4 text-on-surface-variant flex-shrink-0" />
@@ -928,36 +928,65 @@ function LanguageLearning() {
           </div>
 
           {/* Workspace: player + timeline + controls + subtitles */}
-          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-lg md:p-xl shadow-sm space-y-4">
+          <div className="ll-workspace bg-surface-container-lowest border border-outline-variant rounded-xl p-lg md:p-xl shadow-sm space-y-4">
             <div className="ll-practice-grid grid grid-cols-1 lg:grid-cols-3 gap-lg">
               {/* Player column */}
               <div className="ll-player-column lg:col-span-2 space-y-2 min-w-0">
-                {youtubeSource ? (
-                  <YouTubeSentencePlayer
-                    source={youtubeSource}
-                    loopStart={regionStart}
-                    loopEnd={regionEnd}
-                    loopEnabled={isPlaying}
-                    playbackRate={speed}
-                    onReady={(player) => {
-                      youtubePlayerRef.current = player;
-                    }}
-                  />
-                ) : (
-                  <VideoPlayer
-                    ref={videoRef}
-                    file={file}
-                    isPlaying={isPlaying}
-                    speed={speed}
-                    loopStart={regionStart}
-                    loopEnd={regionEnd}
-                    loopCount={loopCount}
-                    onTimeUpdate={handleTimeUpdate}
-                    onDurationChange={handleDurationChange}
-                    onEnded={handleVideoEnded}
-                    onReady={handleDurationChange}
-                  />
-                )}
+                <div className="ll-player-stage" id="ll-player-stage">
+                  <div className="ll-player-frame">
+                    {youtubeSource ? (
+                      <YouTubeSentencePlayer
+                        source={youtubeSource}
+                        loopStart={regionStart}
+                        loopEnd={regionEnd}
+                        loopEnabled={isPlaying}
+                        playbackRate={speed}
+                        onReady={(player) => {
+                          youtubePlayerRef.current = player;
+                        }}
+                      />
+                    ) : (
+                      <VideoPlayer
+                        ref={videoRef}
+                        file={file}
+                        isPlaying={isPlaying}
+                        speed={speed}
+                        loopStart={regionStart}
+                        loopEnd={regionEnd}
+                        loopCount={loopCount}
+                        onTimeUpdate={handleTimeUpdate}
+                        onDurationChange={handleDurationChange}
+                        onEnded={handleVideoEnded}
+                        onReady={handleDurationChange}
+                      />
+                    )}
+                  </div>
+                  {activeSentence && (
+                    <aside
+                      className="ll-pinned-captions"
+                      data-pinned-captions="current"
+                      data-current-index={currentIndex}
+                      aria-live="polite"
+                      aria-label="Current sentence subtitle and translation"
+                    >
+                      <p className="ll-pinned-kicker">Current sentence · 当前句</p>
+                      <p className="ll-pinned-original" data-pinned-subtitle="original" lang="en">
+                        {activeSentence.text}
+                      </p>
+                      <p className="ll-pinned-translation" data-pinned-subtitle="translation" lang="zh">
+                        {activeSentence.translation || '中文对照留空，可在句下手填'}
+                      </p>
+                      <input
+                        type="text"
+                        value={activeSentence.translation || ''}
+                        onChange={(e) => handleTranslationChange(currentIndex, e.target.value)}
+                        placeholder="填写中文翻译"
+                        aria-label={`Chinese translation for sentence ${currentIndex + 1}`}
+                        className="ll-pinned-translation-input w-full h-8 px-sm bg-surface-container-lowest border border-outline-variant rounded-lg text-label-sm text-on-surface outline-none focus:border-primary placeholder:text-outline"
+                      />
+                    </aside>
+                  )}
+                </div>
 
                 {sentences.length > 0 && (
                   <div
