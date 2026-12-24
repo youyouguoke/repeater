@@ -125,6 +125,12 @@
       .material-symbols-outlined {
         font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
         vertical-align: middle;
+        /* Hide the raw ligature name (e.g. check_circle) until the icon font loads. */
+        visibility: hidden;
+      }
+      .material-symbols-outlined.icons-ready,
+      html.icons-ready .material-symbols-outlined {
+        visibility: visible;
       }
       /* Custom scrollbar for clean UI */
       ::-webkit-scrollbar { width: 8px; }
@@ -132,6 +138,23 @@
       ::-webkit-scrollbar-thumb { background: #e5e2e1; border-radius: 10px; }
       ::-webkit-scrollbar-thumb:hover { background: #dcd9d9; }
     </style>
+    <script>
+      // Reveal Material Symbols icons only once the icon font is available
+      // (with a timeout fallback so icons are never permanently hidden).
+      (function () {
+        var done = false;
+        function reveal() {
+          if (done) return;
+          done = true;
+          document.documentElement.classList.add('icons-ready');
+        }
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(reveal);
+          if (document.fonts.load) document.fonts.load('24px "Material Symbols Outlined"').then(reveal, reveal);
+        }
+        setTimeout(reveal, 3000);
+      })();
+    </script>
   </head>
   <body class="bg-background text-on-background font-sans antialiased">
     <!-- Navigation -->
