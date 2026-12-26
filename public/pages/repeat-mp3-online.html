@@ -56,13 +56,6 @@
         .feature-icon { font-size: 2em; margin-bottom: 10px; }
         footer { text-align: center; padding: 40px; color: #666; font-size: 0.9em; }
         footer a { color: #004ac6; text-decoration: none; }
-        /* Ad slots: hidden while empty so an unfilled container never reserves space */
-        .ad-slot { margin: 24px 0; text-align: center; }
-        .ad-slot:empty { display: none; }
-        .ad-slot-mobile { display: block; }
-        .ad-slot-desktop { display: none; }
-        @media (min-width: 768px) { .ad-slot-mobile { display: none; } .ad-slot-desktop { display: block; } }
-        .smartlink { display: block; text-align: center; margin: 24px 0; font-weight: 600; }
     </style>
 </head>
 <body>
@@ -98,15 +91,9 @@
             </div>
             
             <p>Need to <strong>repeat MP3 online</strong>? Our free tool lets you loop any section of an MP3 file directly in your browser. Simply upload your MP3, set start and end points, and practice with continuous repetition.</p>
-        <div class="ad-slot" id="container-5a7f83d3dd3a7968736acd998160b76b"></div>
         <p>Whether you're learning a song, studying a podcast, or transcribing audio, repeating MP3 sections helps you focus on exactly what matters. No software to install, no account required, and your files never leave your computer.</p>
         </div>
         
-        <div class="ad-slot" id="ad-300x250"></div>
-        <div class="ad-slot ad-slot-mobile" id="ad-320x50"></div>
-        <div class="ad-slot ad-slot-desktop" id="ad-728x90"></div>
-        <a class="smartlink" href="https://araplhn.org/4/db19447b6e51e7eb2ea06970089b34ed" rel="nofollow sponsored" target="_blank">Recommended</a>
-
         <div class="cta">
             <p style="font-size: 1.2em; margin-bottom: 20px; color: #333;">Ready to start looping?</p>
             <a href="/" class="cta-button">Launch Audio Repeater →</a>
@@ -118,47 +105,5 @@
         <p>© 2026 Audio Repeater Online. All rights reserved.</p>
         <p><a href="/">Home</a> | <a href="/audio-repeater">Audio Repeater</a> | <a href="/repeat-mp3-online">Repeat MP3</a> | <a href="/loop-audio-online">Loop Audio</a></p>
     </footer>
-    <!-- Ads loader: injects all ad units (native banner, responsive banner,
-         300x250 banner) only after the page has rendered, so a slow or blocked ad
-         network can never hold first render. -->
-    <script>
-      (function () {
-        function banner(key, width, height) {
-          return { key: key, width: width, height: height, src: 'https://bauval.org/' + key + '/invoke.js' };
-        }
-        function addScript(parent, src, cb) {
-          var s = document.createElement('script');
-          s.setAttribute('data-cfasync', 'false');
-          s.async = true;
-          s.src = src;
-          if (cb) { s.onload = cb; s.onerror = cb; }
-          parent.appendChild(s);
-        }
-        function injectBanner(b, container, cb) {
-          if (!container) { if (cb) cb(); return; }
-          window.atOptions = { key: b.key, format: 'iframe', height: b.height, width: b.width, params: {} };
-          addScript(container, b.src, cb);
-        }
-        function loadAds() {
-          if (window.__adsLoaded) return;
-          window.__adsLoaded = true;
-          addScript(document.body, 'https://bauval.org/21/5a7f83d3dd3a7968736acd998160b76b');
-          var isMobile = window.matchMedia('(max-width: 767px)').matches;
-          var responsive = isMobile
-            ? banner('91d7cd16e9dc88a5994234f19390d273', 320, 50)
-            : banner('2bb2f4e10fcb6c6243d3e08b48743e7f', 728, 90);
-          var responsiveSlot = document.getElementById(isMobile ? 'ad-320x50' : 'ad-728x90');
-          injectBanner(responsive, responsiveSlot, function () {
-            injectBanner(banner('6ab2f796d581d29932fcf15618038673', 300, 250), document.getElementById('ad-300x250'));
-          });
-        }
-        if (document.readyState === 'complete') {
-          loadAds();
-        } else {
-          window.addEventListener('load', loadAds, { once: true });
-          setTimeout(loadAds, 3000);
-        }
-      })();
-    </script>
 </body>
 </html>
