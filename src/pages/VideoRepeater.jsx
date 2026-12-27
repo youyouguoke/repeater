@@ -269,7 +269,7 @@ function VideoRepeater() {
           <div className="text-center mb-lg">
             <h1 className="font-headline-lg text-headline-lg text-on-surface mb-sm">Video Repeater</h1>
             <p className="max-w-2xl mx-auto font-body-lg text-body-lg text-on-surface-variant">
-              Loop video sections instantly. Drop, paste or pick a video file, set the start and end time, and repeat that clip at any speed — right here, without uploading anything.
+              Loop video sections instantly. Drop, paste or pick a video file, set the start and end time, and repeat that clip at any speed — right here, without uploading anything. Working with a YouTube link instead of a file? The <a href="/youtube" className="text-primary hover:underline">youtube repeater</a> loops any part of it online, and for sentence-by-sentence study the <a href="/language-learning" className="text-primary hover:underline">language learning repeater</a> adds subtitles, shadowing and dictation.
             </p>
           </div>
 
