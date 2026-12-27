@@ -877,7 +877,7 @@ function LanguageLearning() {
             Intensive listening works one sentence at a time. Paste a YouTube link or a direct video link (or upload a
             file), click a sentence in the caption list, and the player loops exactly that sentence between your A and
             B points — no download, no upload, everything stays in your browser. To loop a local audio or video file
-            without captions, the <a href="/video" className="text-primary hover:underline">video repeater</a> is a good companion.
+            without captions, the <a href="/video" className="text-primary hover:underline">video repeater</a> is a good companion, and for any YouTube link the <a href="/youtube" className="text-primary hover:underline">youtube repeater</a> loops segments the same way.
           </p>
 
           {/* Source input: link + upload side by side, always visible */}
