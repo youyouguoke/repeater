@@ -466,22 +466,6 @@
         </div>
       </div>
 
-      <!-- Responsive banner ad slot: 320x50 on mobile, 728x90 on desktop. Scripts are
-           injected after window load (see ads loader below); empty containers render at
-           zero height, so there is no layout shift and no first-screen placement. -->
-      <section class="max-w-[1200px] mx-auto mb-10 text-center" aria-label="Advertisement">
-        <div id="ad-banner-mobile"></div>
-        <div id="ad-banner-desktop"></div>
-        <style>
-          #ad-banner-mobile, #ad-banner-desktop { min-height: 0; margin: 0 auto; }
-          #ad-banner-desktop { display: none; }
-          @media (min-width: 768px) {
-            #ad-banner-mobile { display: none; }
-            #ad-banner-desktop { display: block; }
-          }
-        </style>
-      </section>
-
       <!-- How to Use YouTube Looper -->
       <section class="mb-20 mt-10">
         <h2 class="text-2xl font-semibold text-on-surface mb-10 text-center">How to Use YouTube Looper?</h2>
@@ -1322,38 +1306,6 @@
           icon.style.transform = content.classList.contains('hidden') ? 'rotate(0deg)' : 'rotate(180deg)';
         });
       });
-    </script>
-    <!-- Ads loader: injects the responsive banner script only after the page has
-         rendered, so a slow or blocked ad network can never hold first render. -->
-    <script>
-      (function () {
-        function loadAds() {
-          if (window.__adsLoaded) return;
-          window.__adsLoaded = true;
-          loadBanner();
-        }
-        // Responsive banner: only the container visible at the current viewport
-        // width gets its atOptions + script, so each key loads once per page.
-        function loadBanner() {
-          var desktop = window.matchMedia('(min-width: 768px)').matches;
-          var el = document.getElementById(desktop ? 'ad-banner-desktop' : 'ad-banner-mobile');
-          if (!el) return;
-          window.atOptions = desktop
-            ? { key: '2bb2f4e10fcb6c6243d3e08b48743e7f', format: 'iframe', height: 90, width: 728, params: {} }
-            : { key: '91d7cd16e9dc88a5994234f19390d273', format: 'iframe', height: 50, width: 320, params: {} };
-          var s = document.createElement('script');
-          s.setAttribute('data-cfasync', 'false');
-          s.async = true;
-          s.src = 'https://bauval.org/' + window.atOptions.key + '/invoke.js';
-          el.appendChild(s);
-        }
-        if (document.readyState === 'complete') {
-          loadAds();
-        } else {
-          window.addEventListener('load', loadAds, { once: true });
-          setTimeout(loadAds, 3000);
-        }
-      })();
     </script>
   </body>
 </html>
