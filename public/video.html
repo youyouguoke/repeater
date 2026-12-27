@@ -125,6 +125,12 @@
       .material-symbols-outlined {
         font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
         vertical-align: middle;
+        /* Hide the raw ligature name (e.g. check_circle) until the icon font loads. */
+        visibility: hidden;
+      }
+      .material-symbols-outlined.icons-ready,
+      html.icons-ready .material-symbols-outlined {
+        visibility: visible;
       }
       /* Custom scrollbar for clean UI */
       ::-webkit-scrollbar { width: 8px; }
@@ -132,6 +138,23 @@
       ::-webkit-scrollbar-thumb { background: #e5e2e1; border-radius: 10px; }
       ::-webkit-scrollbar-thumb:hover { background: #dcd9d9; }
     </style>
+    <script>
+      // Reveal Material Symbols icons only once the icon font is available
+      // (with a timeout fallback so icons are never permanently hidden).
+      (function () {
+        var done = false;
+        function reveal() {
+          if (done) return;
+          done = true;
+          document.documentElement.classList.add('icons-ready');
+        }
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(reveal);
+          if (document.fonts.load) document.fonts.load('24px "Material Symbols Outlined"').then(reveal, reveal);
+        }
+        setTimeout(reveal, 3000);
+      })();
+    </script>
   </head>
   <body class="bg-background text-on-background font-sans antialiased">
     <!-- Navigation -->
@@ -348,7 +371,7 @@
       <section class="mb-20 mt-10">
         <h2 class="text-2xl font-semibold text-on-surface mb-6 text-center">What Is a Video Repeater?</h2>
         <p class="text-sm text-on-surface-variant leading-relaxed text-center max-w-3xl mx-auto">
-          A video repeater is an online tool that loops video sections automatically so you never have to drag the playhead back by hand. Whether you want to repeat a video clip of a dance combination, drill a tennis serve, or study a tutorial demonstration, this video looper lets you mark a start and end point and loop video playback between them as many times as you need. You can slow playback down to study a move frame by frame, or speed it up to review the overall flow. Everything runs locally in your browser — free, no installation, no upload. If you are learning English with video, see our <a href="/language-learning" class="text-primary hover:underline">language learning guide</a> for a loop-and-shadow practice routine.
+          A video repeater is an online tool that loops video sections automatically so you never have to drag the playhead back by hand. Whether you want to repeat a video clip of a dance combination, drill a tennis serve, or study a tutorial demonstration, this video looper lets you mark a start and end point and loop video playback between them as many times as you need. You can slow playback down to study a move frame by frame, or speed it up to review the overall flow. Everything runs locally in your browser — free, no installation, no upload. If you are learning English with video, see our <a href="/language-learning" class="text-primary hover:underline">language learning guide</a> for a loop-and-shadow practice routine, or follow the full <a href="/language-learning" class="text-primary hover:underline">language learning repeater</a> routine with subtitles, shadowing and dictation. If your clip lives on YouTube instead of a local file, the <a href="/youtube" class="text-primary hover:underline">youtube repeater</a> loops any part of it online the same way. Working on music instead? The <a href="/audio-repeater-for-music-practice" class="text-primary font-medium hover:underline">music practice looper</a> applies the same A/B loop routine to audio files.
         </p>
       </section>
 
