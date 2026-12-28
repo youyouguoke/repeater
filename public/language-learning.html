@@ -87,6 +87,12 @@
       .material-symbols-outlined {
         font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz 24';
         vertical-align: middle;
+        /* Hide the raw ligature name (e.g. play_arrow) until the icon font loads. */
+        visibility: hidden;
+      }
+      .material-symbols-outlined.icons-ready,
+      html.icons-ready .material-symbols-outlined {
+        visibility: visible;
       }
       /* Custom scrollbar */
       ::-webkit-scrollbar { width: 6px; }
@@ -100,6 +106,23 @@
       .diff-extra { background: #ffdbcd; color: #7d2d00; border-radius: 2px; padding: 0 1px; text-decoration: line-through; }
       .diff-ok { color: #0b1c30; }
     </style>
+    <script>
+      // Reveal Material Symbols icons only once the icon font is available
+      // (with a timeout fallback so icons are never permanently hidden).
+      (function () {
+        var done = false;
+        function reveal() {
+          if (done) return;
+          done = true;
+          document.documentElement.classList.add('icons-ready');
+        }
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(reveal);
+          if (document.fonts.load) document.fonts.load('24px "Material Symbols Outlined"').then(reveal, reveal);
+        }
+        setTimeout(reveal, 3000);
+      })();
+    </script>
   </head>
   <body class="bg-background text-on-background font-sans antialiased">
     <!-- Navigation -->
@@ -155,7 +178,7 @@
       <section class="mb-8">
         <h2 class="text-2xl font-semibold text-on-surface mb-2">Paste audio or video</h2>
         <p class="text-sm text-on-surface-variant max-w-2xl leading-relaxed">
-          The looping tool is right here — paste a YouTube or direct video link, or upload a file. Everything runs in your browser: free, no install, and your media never leaves your device. For music or voice recordings, use the <a href="/">audio repeater</a> on the home page. If you are working with a local video file, try the <a href="/video">video repeater</a> to loop any section of the clip, and for any YouTube link the <a href="/youtube">youtube repeater</a> handles segment looping the same way.
+          The looping tool is right here — paste a YouTube or direct video link, or upload a file. Everything runs in your browser: free, no install, and your media never leaves your device. For music or instrument recordings, use the <a href="/audio-repeater-for-music-practice">music practice audio loop tool</a> to loop any passage at slower speed, or the general <a href="/">audio repeater</a> on the home page. If you are working with a local video file, try the <a href="/video">video repeater</a> to loop any section of the clip, and for any YouTube link the <a href="/youtube">youtube repeater</a> handles segment looping the same way.
         </p>
       </section>
 
