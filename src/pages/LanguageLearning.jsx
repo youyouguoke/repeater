@@ -44,6 +44,15 @@ import {
   loadSentenceNotes,
   saveSentenceNote,
   CLOZE_PLACEHOLDER,
+  sentenceLoopBounds,
+  sentenceMaskKey,
+  toggleTranslationReveal,
+  isTranslationRevealed,
+  sentenceShortcutAction,
+  sentenceShortcutLegend,
+  isTextEntryTarget,
+  playbackActionAfterCueHold,
+  evaluateCuePause,
 } from '../lib/languagePractice';
 import {
   scoreDictation,
@@ -97,6 +106,27 @@ function readStoredPracticeMode() {
   }
 }
 
+function TranslationLine({ sentenceKey, revealed, text, onToggle, className = '', pinned = false }) {
+  return (
+    <button
+      type="button"
+      className={`ll-translation-toggle ${className}`.trim()}
+      data-translation-line={sentenceKey}
+      data-translation-masked={revealed ? 'false' : 'true'}
+      data-pinned-subtitle={pinned ? 'translation' : undefined}
+      lang="zh"
+      aria-pressed={revealed}
+      aria-label={revealed ? 'Hide translation' : 'Show translation'}
+      onClick={(event) => {
+        event.stopPropagation();
+        onToggle(sentenceKey);
+      }}
+    >
+      {revealed ? (text || '中文对照留空，可在句下手填') : '点击显示翻译'}
+    </button>
+  );
+}
+
 function LanguageLearning() {
   const navigate = useNavigate();
   const [file, setFile] = useState(null);
@@ -138,6 +168,10 @@ function LanguageLearning() {
   const [clozeBySentence, setClozeBySentence] = useState({});
   const [clozeInputs, setClozeInputs] = useState({});
   const [sentenceNotes, setSentenceNotes] = useState(() => loadSentenceNotes().notes);
+  const [sentencePauseEnabled, setSentencePauseEnabled] = useState(false);
+  const [heldAtCueEnd, setHeldAtCueEnd] = useState(false);
+  const [translationRevealed, setTranslationRevealed] = useState({});
+  const [playGeneration, setPlayGeneration] = useState(0);
   // Guided 5-minute session: current step (0 listen → 1 shadow → 2 check →
   // 3 next), per-sentence dictation drafts/results, and the persisted
   // dictation scores from src/lib/dictation.js.
@@ -153,6 +187,21 @@ function LanguageLearning() {
   const sentenceRefs = useRef([]);
   const fileInputRef = useRef(null);
   const dictationInputRef = useRef(null);
+  const heldAtCueEndRef = useRef(false);
+  const sentencePauseEnabledRef = useRef(false);
+  const fileRef = useRef(null);
+  const sentencesRef = useRef(sentences);
+  const currentIndexRef = useRef(currentIndex);
+  const isPlayingRef = useRef(false);
+  const localCuePauseRef = useRef({ seenInsideCue: false, alreadyHeld: false, cueKey: '' });
+  const toggleLoopPlayImplRef = useRef(() => {
+    setIsPlaying((prev) => !prev);
+  });
+  fileRef.current = file;
+  sentencesRef.current = sentences;
+  currentIndexRef.current = currentIndex;
+  isPlayingRef.current = isPlaying;
+  sentencePauseEnabledRef.current = sentencePauseEnabled;
 
   // Route SEO from src/lib/site-config.js (title/description kept consistent
   // with the page copy) plus FAQPage structured data from FAQ_ITEMS.
@@ -304,6 +353,9 @@ function LanguageLearning() {
             )
           );
           setCurrentIndex(0);
+          setTranslationRevealed({});
+          heldAtCueEndRef.current = false;
+          setHeldAtCueEnd(false);
           setGuidedStep(0);
           setPracticed(new Set());
           setHiddenSentences({});
@@ -355,11 +407,47 @@ function LanguageLearning() {
   }, [linkInput, handleFile]);
 
   const toggleLoopPlay = useCallback(() => {
-    setIsPlaying((prev) => !prev);
+    toggleLoopPlayImplRef.current();
   }, []);
 
   const handleTimeUpdate = useCallback((time) => {
     setCurrentTime(time);
+    if (!fileRef.current) return;
+    const sentence = sentencesRef.current[currentIndexRef.current];
+    if (!sentence) return;
+    const cue = sentenceLoopBounds(sentence);
+    const cueKey = `${cue.start}:${cue.end}`;
+    const memory = localCuePauseRef.current;
+    if (memory.cueKey !== cueKey) {
+      memory.cueKey = cueKey;
+      memory.seenInsideCue = false;
+      memory.alreadyHeld = false;
+    }
+    if (!sentencePauseEnabledRef.current) {
+      memory.seenInsideCue = false;
+      memory.alreadyHeld = false;
+      return;
+    }
+    if (!isPlayingRef.current) {
+      memory.alreadyHeld = heldAtCueEndRef.current;
+      return;
+    }
+    const decision = evaluateCuePause({
+      enabled: true,
+      currentTime: time,
+      cueStart: cue.start,
+      cueEnd: cue.end,
+      seenInsideCue: memory.seenInsideCue,
+      alreadyHeld: memory.alreadyHeld,
+    });
+    memory.seenInsideCue = decision.seenInsideCue;
+    memory.alreadyHeld = decision.alreadyHeld;
+    if (decision.action === 'pause') {
+      heldAtCueEndRef.current = true;
+      isPlayingRef.current = false;
+      setHeldAtCueEnd(true);
+      setIsPlaying(false);
+    }
   }, []);
 
   const handleDurationChange = useCallback((dur) => {
@@ -402,9 +490,40 @@ function LanguageLearning() {
   }, [duration, sentences, currentIndex, youtubeSource]);
 
   const handleReplaySegment = useCallback(() => {
+    const sentence = sentences[currentIndex];
+    heldAtCueEndRef.current = false;
+    setHeldAtCueEnd(false);
+    bumpPlayGeneration();
+    if (sentence) {
+      const start = Math.max(0, sentence.start - 0.1);
+      const end = duration > 0 && file
+        ? Math.min(sentence.end + 0.1, duration)
+        : sentence.end + 0.1;
+      setRegionStart(start);
+      setRegionEnd(Math.max(end, start + 0.5));
+      setIsPlaying(true);
+      if (file) videoRef.current?.seek(start);
+      if (youtubePlayerRef.current) {
+        try {
+          youtubePlayerRef.current.seekTo(start, true);
+          youtubePlayerRef.current.playVideo();
+        } catch {
+          // The sentence player applies the same bounds after render.
+        }
+      }
+      return;
+    }
     videoRef.current?.seek(regionStart);
+    if (youtubePlayerRef.current) {
+      try {
+        youtubePlayerRef.current.seekTo(Math.max(0, regionStart), true);
+        youtubePlayerRef.current.playVideo();
+      } catch {
+        // Ignore a detached player.
+      }
+    }
     setIsPlaying(true);
-  }, [regionStart]);
+  }, [sentences, currentIndex, duration, file, regionStart, bumpPlayGeneration]);
 
   const handleStepFrame = useCallback((direction) => {
     setIsPlaying(false);
@@ -424,13 +543,33 @@ function LanguageLearning() {
   );
 
   const handleVideoEnded = useCallback(() => {
+    if (sentencePauseEnabledRef.current && sentencesRef.current.length > 0) {
+      heldAtCueEndRef.current = true;
+      setHeldAtCueEnd(true);
+    }
+    isPlayingRef.current = false;
     setIsPlaying(false);
+  }, []);
+
+  const handleCueEnd = useCallback(() => {
+    if (heldAtCueEndRef.current) return;
+    heldAtCueEndRef.current = true;
+    setHeldAtCueEnd(true);
+    isPlayingRef.current = false;
+    setIsPlaying(false);
+  }, []);
+
+  const bumpPlayGeneration = useCallback(() => {
+    setPlayGeneration((value) => value + 1);
   }, []);
 
   const loopSentence = useCallback(
     (index) => {
       const sentence = sentences[index];
       if (!sentence) return;
+      heldAtCueEndRef.current = false;
+      setHeldAtCueEnd(false);
+      bumpPlayGeneration();
       setCurrentIndex(index);
       setGuidedStep(0);
       setSpokenText('');
@@ -451,8 +590,25 @@ function LanguageLearning() {
       }
       sentenceRefs.current[index]?.scrollIntoView?.({ block: 'nearest' });
     },
-    [sentences, file, duration, youtubeSource]
+    [sentences, file, duration, youtubeSource, bumpPlayGeneration]
   );
+
+  toggleLoopPlayImplRef.current = () => {
+    const action = playbackActionAfterCueHold({
+      isPlaying,
+      held: heldAtCueEndRef.current,
+      pauseEnabled: sentencePauseEnabled,
+      sentences,
+      index: currentIndex,
+    });
+    if (action.type === 'enter-next-cue') {
+      heldAtCueEndRef.current = false;
+      setHeldAtCueEnd(false);
+      loopSentence(action.index);
+      return;
+    }
+    setIsPlaying((prev) => !prev);
+  };
 
   const toggleSentenceHidden = useCallback((key) => {
     setHiddenSentences((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -482,6 +638,16 @@ function LanguageLearning() {
 
   const handleTranslationChange = useCallback((index, value) => {
     setSentences((prev) => setSentenceTranslation(prev, index, value));
+  }, []);
+
+  const handleToggleTranslation = useCallback((sentenceKey) => {
+    setTranslationRevealed((prev) => toggleTranslationReveal(prev, sentenceKey));
+  }, []);
+
+  const handleSentencePauseToggle = useCallback(() => {
+    setSentencePauseEnabled((prev) => !prev);
+    heldAtCueEndRef.current = false;
+    setHeldAtCueEnd(false);
   }, []);
 
   const handlePracticeModeChange = useCallback((mode) => {
@@ -692,10 +858,27 @@ function LanguageLearning() {
     [dictation]
   );
 
-  // Keyboard shortcuts never capture keystrokes while the user is typing.
+  // Sentence keys stay out of the way while a text field is focused so they
+  // can still be typed. P/← previous, S replay, N/→ next.
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) || e.target.isContentEditable) return;
+      if (isTextEntryTarget(e.target)) return;
+      const sentenceAction = sentences.length > 0 ? sentenceShortcutAction(e.key) : null;
+      if (sentenceAction === 'previous') {
+        e.preventDefault();
+        handlePreviousSentence();
+        return;
+      }
+      if (sentenceAction === 'next') {
+        e.preventDefault();
+        handleNextSentence();
+        return;
+      }
+      if (sentenceAction === 'replay') {
+        e.preventDefault();
+        handleReplaySegment();
+        return;
+      }
       switch (e.key.toLowerCase()) {
         case ' ':
           e.preventDefault();
@@ -725,13 +908,11 @@ function LanguageLearning() {
           break;
         case 'arrowleft':
           e.preventDefault();
-          if (sentences.length > 0) handlePreviousSentence();
-          else if (!youtubeSource) handleStepFrame(-1);
+          if (!youtubeSource) handleStepFrame(-1);
           break;
         case 'arrowright':
           e.preventDefault();
-          if (sentences.length > 0) handleNextSentence();
-          else if (!youtubeSource) handleStepFrame(1);
+          if (!youtubeSource) handleStepFrame(1);
           break;
         default:
           break;
@@ -747,8 +928,8 @@ function LanguageLearning() {
     handleStepFrame,
     handleNextSentence,
     handlePreviousSentence,
+    handleReplaySegment,
     youtubeSource,
-    file,
     sentences.length,
   ]);
 
@@ -771,7 +952,7 @@ function LanguageLearning() {
   };
 
   return (
-    <div className={`language-learning-page min-h-screen bg-surface text-on-surface${sentences.length > 0 ? ' ll-has-sentences' : ''}`} data-page="language-learning">
+    <div className={`language-learning-page min-h-screen bg-surface text-on-surface${sentences.length > 0 ? ' ll-has-sentences' : ''}`} data-page="language-learning" data-sentence-auto-pause={sentencePauseEnabled ? 'on' : 'off'} data-sentence-shortcuts="previous:p,ArrowLeft;replay:s;next:n,ArrowRight">
       {/* Top Navigation */}
       <header className="bg-surface sticky top-0 z-50 border-b border-outline-variant">
         <div className="flex justify-between items-center h-16 px-gutter max-w-max-width mx-auto">
@@ -941,6 +1122,12 @@ function LanguageLearning() {
                         loopEnd={regionEnd}
                         loopEnabled={isPlaying}
                         playbackRate={speed}
+                        pauseAtCueEnd={sentencePauseEnabled && Boolean(activeSentence)}
+                        cueStart={activeSentence ? sentenceLoopBounds(activeSentence).start : 0}
+                        cueEnd={activeSentence ? sentenceLoopBounds(activeSentence).end : 0}
+                        cueHold={heldAtCueEnd}
+                        playGeneration={playGeneration}
+                        onCueEnd={handleCueEnd}
                         onReady={(player) => {
                           youtubePlayerRef.current = player;
                         }}
@@ -953,7 +1140,7 @@ function LanguageLearning() {
                         speed={speed}
                         loopStart={regionStart}
                         loopEnd={regionEnd}
-                        loopCount={loopCount}
+                        loopCount={sentencePauseEnabled ? 1 : loopCount}
                         onTimeUpdate={handleTimeUpdate}
                         onDurationChange={handleDurationChange}
                         onEnded={handleVideoEnded}
@@ -973,17 +1160,24 @@ function LanguageLearning() {
                       <p className="ll-pinned-original" data-pinned-subtitle="original" lang="en">
                         {activeSentence.text}
                       </p>
-                      <p className="ll-pinned-translation" data-pinned-subtitle="translation" lang="zh">
-                        {activeSentence.translation || '中文对照留空，可在句下手填'}
-                      </p>
-                      <input
-                        type="text"
-                        value={activeSentence.translation || ''}
-                        onChange={(e) => handleTranslationChange(currentIndex, e.target.value)}
-                        placeholder="填写中文翻译"
-                        aria-label={`Chinese translation for sentence ${currentIndex + 1}`}
-                        className="ll-pinned-translation-input w-full h-8 px-sm bg-surface-container-lowest border border-outline-variant rounded-lg text-label-sm text-on-surface outline-none focus:border-primary placeholder:text-outline"
+                      <TranslationLine
+                        sentenceKey={sentenceMaskKey(activeSentence, currentIndex)}
+                        revealed={isTranslationRevealed(translationRevealed, sentenceMaskKey(activeSentence, currentIndex))}
+                        text={activeSentence.translation}
+                        onToggle={handleToggleTranslation}
+                        className="ll-pinned-translation"
+                        pinned
                       />
+                      {isTranslationRevealed(translationRevealed, sentenceMaskKey(activeSentence, currentIndex)) && (
+                        <input
+                          type="text"
+                          value={activeSentence.translation || ''}
+                          onChange={(e) => handleTranslationChange(currentIndex, e.target.value)}
+                          placeholder="填写中文翻译"
+                          aria-label={`Chinese translation for sentence ${currentIndex + 1}`}
+                          className="ll-pinned-translation-input w-full h-8 px-sm bg-surface-container-lowest border border-outline-variant rounded-lg text-label-sm text-on-surface outline-none focus:border-primary placeholder:text-outline"
+                        />
+                      )}
                     </aside>
                   )}
                 </div>
@@ -1002,7 +1196,7 @@ function LanguageLearning() {
                         <button
                           type="button"
                           onClick={toggleLoopPlay}
-                          aria-label={isPlaying ? 'Pause' : 'Play'}
+                          aria-label={!isPlaying && heldAtCueEnd && sentencePauseEnabled ? 'Play next sentence' : (isPlaying ? 'Pause' : 'Play')}
                           aria-pressed={isPlaying}
                           data-playback-state={isPlaying ? 'playing' : 'paused'}
                           className={`ll-play-toggle h-9 px-sm rounded-lg text-label-sm inline-flex items-center gap-1 ${
@@ -1016,9 +1210,21 @@ function LanguageLearning() {
                         </button>
                         <button
                           type="button"
+                          id="sentence-auto-pause"
+                          onClick={handleSentencePauseToggle}
+                          aria-pressed={sentencePauseEnabled}
+                          data-sentence-auto-pause={sentencePauseEnabled ? 'on' : 'off'}
+                          title="Pause at the end of the current subtitle. Play again to enter the next sentence."
+                          className="ll-sentence-pause-toggle"
+                        >
+                          每句自动暂停
+                        </button>
+                        <button
+                          type="button"
                           onClick={handlePreviousSentence}
                           disabled={currentIndex <= 0}
                           aria-label="Previous sentence"
+                          aria-keyshortcuts="p ArrowLeft"
                           className="h-9 px-sm border border-outline-variant rounded-lg text-label-sm text-on-surface hover:bg-surface-container-high disabled:opacity-40 inline-flex items-center gap-1"
                         >
                           <ChevronLeft className="w-3.5 h-3.5" />
@@ -1026,15 +1232,34 @@ function LanguageLearning() {
                         </button>
                         <button
                           type="button"
+                          onClick={handleReplaySegment}
+                          aria-label="Replay current sentence"
+                          aria-keyshortcuts="s"
+                          data-sentence-action="replay"
+                          className="h-9 px-sm border border-outline-variant rounded-lg text-label-sm text-on-surface hover:bg-surface-container-high inline-flex items-center gap-1"
+                        >
+                          Replay
+                        </button>
+                        <button
+                          type="button"
                           onClick={handleNextSentence}
                           disabled={currentIndex >= sentences.length - 1}
                           aria-label="Next sentence"
+                          aria-keyshortcuts="n ArrowRight"
                           className="h-9 px-sm border border-outline-variant rounded-lg text-label-sm text-on-surface hover:bg-surface-container-high disabled:opacity-40 inline-flex items-center gap-1"
                         >
                           Next
                           <ChevronRight className="w-3.5 h-3.5" />
                         </button>
                       </div>
+                      {sentencePauseEnabled && heldAtCueEnd && (
+                        <p className="ll-cue-hold-hint" data-cue-hold="true" role="status">
+                          已在本句结束处暂停。再播放进入下一句。
+                        </p>
+                      )}
+                      <p className="text-label-sm text-on-surface-variant" data-sentence-shortcut-legend="true">
+                        {sentenceShortcutLegend()}. Sentence keys type normally while a text field is focused.
+                      </p>
                     </div>
                     <div className="ll-practice-modes-wrap space-y-xs min-w-0">
                       <p className="text-label-sm text-on-surface-variant">Practice mode</p>
@@ -1086,9 +1311,12 @@ function LanguageLearning() {
                             Subtitles — read the line, click a word for a short gloss, and fill Chinese below if it is empty.
                           </p>
                           <p className="text-body-sm text-on-surface">{activeSentence.text}</p>
-                          <p className="text-label-sm text-on-surface-variant">
-                            {activeSentence.translation || '中文对照留空，可在句下手填'}
-                          </p>
+                          <TranslationLine
+                            sentenceKey={activeSentenceKey}
+                            revealed={isTranslationRevealed(translationRevealed, activeSentenceKey)}
+                            text={activeSentence.translation}
+                            onToggle={handleToggleTranslation}
+                          />
                         </div>
                       )}
                       {practiceMode === 'vocabulary' && (
@@ -1346,17 +1574,26 @@ function LanguageLearning() {
                                     {wordSelected.word}: {wordSelected.definition?.text || '暂无内置释义'}
                                   </p>
                                 )}
-                                <label className="mt-xs block">
-                                  <span className="sr-only">Chinese for sentence {index + 1}</span>
-                                  <input
-                                    type="text"
-                                    value={sentence.translation || ''}
-                                    onChange={(e) => handleTranslationChange(index, e.target.value)}
-                                    placeholder="中文对照（没有则手填）"
-                                    aria-label={`Chinese translation for sentence ${index + 1}`}
-                                    className="w-full h-8 px-sm bg-transparent border-b border-outline-variant text-label-sm text-on-surface-variant outline-none focus:border-primary placeholder:text-outline"
-                                  />
-                                </label>
+                                <TranslationLine
+                                  sentenceKey={sentenceMaskKey(sentence, index)}
+                                  revealed={isTranslationRevealed(translationRevealed, sentenceMaskKey(sentence, index))}
+                                  text={sentence.translation}
+                                  onToggle={handleToggleTranslation}
+                                  className="mt-xs"
+                                />
+                                {isTranslationRevealed(translationRevealed, sentenceMaskKey(sentence, index)) && (
+                                  <label className="mt-xs block">
+                                    <span className="sr-only">Chinese for sentence {index + 1}</span>
+                                    <input
+                                      type="text"
+                                      value={sentence.translation || ''}
+                                      onChange={(e) => handleTranslationChange(index, e.target.value)}
+                                      placeholder="中文对照（没有则手填）"
+                                      aria-label={`Chinese translation for sentence ${index + 1}`}
+                                      className="w-full h-8 px-sm bg-transparent border-b border-outline-variant text-label-sm text-on-surface-variant outline-none focus:border-primary placeholder:text-outline"
+                                    />
+                                  </label>
+                                )}
                               </>
                             )}
                           </li>
@@ -1411,7 +1648,7 @@ function LanguageLearning() {
                       <button type="button" onClick={handleSetEnd} className="h-9 border border-outline-variant rounded-lg text-label-sm hover:bg-surface-container-high">
                         Set B
                       </button>
-                      <button type="button" onClick={handleReplaySegment} className="h-9 bg-primary text-on-primary rounded-lg text-label-sm hover:opacity-90">
+                      <button type="button" onClick={handleReplaySegment} aria-label="Replay current sentence" aria-keyshortcuts="s" className="h-9 bg-primary text-on-primary rounded-lg text-label-sm hover:opacity-90">
                         Replay sentence
                       </button>
                       <button type="button" onClick={handleResetRegion} className="h-9 border border-outline-variant rounded-lg text-label-sm hover:bg-surface-container-high">
@@ -1419,7 +1656,7 @@ function LanguageLearning() {
                       </button>
                     </div>
                     <p className="text-label-sm text-on-surface-variant">
-                      Keys: A/B set loop points, Space plays, N/P or ←/→ changes sentence.
+                      Keys: A/B set loop points, Space plays. {sentenceShortcutLegend()}. Sentence keys type normally while a text field is focused.
                     </p>
                   </div>
                 )}
@@ -1514,48 +1751,53 @@ function LanguageLearning() {
                           const scoreEntry = getSentenceProgress(dictationProgress, sentence.id ?? index);
                           const hidden = !!hiddenSentences[key];
                           return (
-                            <li key={key} className="flex items-stretch gap-1">
-                              <button
-                                ref={(node) => {
-                                  sentenceRefs.current[index] = node;
-                                }}
-                                onClick={() => loopSentence(index)}
-                                aria-current={index === currentIndex ? 'true' : undefined}
-                                className={`flex-1 min-w-0 text-left p-2 rounded-lg border transition-colors ${
-                                  index === currentIndex
-                                    ? 'border-primary bg-primary/10'
-                                    : 'border-outline-variant hover:bg-surface-container-high'
-                                }`}
-                              >
-                                <span className="inline-flex items-center text-label-sm text-on-surface-variant mr-2 font-mono-utility">
-                                  {done ? (
-                                    <CheckCircle2 className="w-3.5 h-3.5 mr-1 text-primary" aria-label="Practiced" />
-                                  ) : (
-                                    <Circle className="w-3.5 h-3.5 mr-1 text-outline" aria-label="Not practiced" />
-                                  )}
-                                  {formatTime(sentence.start)}
-                                  {scoreEntry.bestScore !== null && (
-                                    <span className="ml-1 font-medium text-primary">{scoreEntry.bestScore}%</span>
-                                  )}
-                                </span>
-                                <span className="text-body-sm text-on-surface break-words">
-                                  {hidden || practiceMode === 'cloze' || practiceMode === 'dictation'
-                                    ? '••••••••'
-                                    : sentence.text}
-                                </span>
-                                {!hidden && practiceMode !== 'cloze' && practiceMode !== 'dictation' && sentence.translation && subtitleMode === 'bilingual' && (
-                                  <span className="block text-label-sm text-on-surface-variant">
-                                    {sentence.translation}
+                            <li key={key} className="flex flex-col gap-1">
+                              <div className="flex items-stretch gap-1">
+                                <button
+                                  ref={(node) => {
+                                    sentenceRefs.current[index] = node;
+                                  }}
+                                  onClick={() => loopSentence(index)}
+                                  aria-current={index === currentIndex ? 'true' : undefined}
+                                  className={`flex-1 min-w-0 text-left p-2 rounded-lg border transition-colors ${
+                                    index === currentIndex
+                                      ? 'border-primary bg-primary/10'
+                                      : 'border-outline-variant hover:bg-surface-container-high'
+                                  }`}
+                                >
+                                  <span className="inline-flex items-center text-label-sm text-on-surface-variant mr-2 font-mono-utility">
+                                    {done ? (
+                                      <CheckCircle2 className="w-3.5 h-3.5 mr-1 text-primary" aria-label="Practiced" />
+                                    ) : (
+                                      <Circle className="w-3.5 h-3.5 mr-1 text-outline" aria-label="Not practiced" />
+                                    )}
+                                    {formatTime(sentence.start)}
+                                    {scoreEntry.bestScore !== null && (
+                                      <span className="ml-1 font-medium text-primary">{scoreEntry.bestScore}%</span>
+                                    )}
                                   </span>
-                                )}
-                              </button>
-                              <button
-                                onClick={() => toggleSentenceHidden(key)}
-                                aria-label={hidden ? 'Show sentence' : 'Hide sentence'}
-                                className="px-sm text-label-sm text-on-surface-variant hover:text-on-surface border border-outline-variant rounded-lg flex-shrink-0"
-                              >
-                                {hidden ? 'Show' : 'Hide'}
-                              </button>
+                                  <span className="text-body-sm text-on-surface break-words">
+                                    {hidden || practiceMode === 'cloze' || practiceMode === 'dictation'
+                                      ? '••••••••'
+                                      : sentence.text}
+                                  </span>
+                                </button>
+                                <button
+                                  onClick={() => toggleSentenceHidden(key)}
+                                  aria-label={hidden ? 'Show sentence' : 'Hide sentence'}
+                                  className="px-sm text-label-sm text-on-surface-variant hover:text-on-surface border border-outline-variant rounded-lg flex-shrink-0"
+                                >
+                                  {hidden ? 'Show' : 'Hide'}
+                                </button>
+                              </div>
+                              {!hidden && practiceMode !== 'cloze' && practiceMode !== 'dictation' && sentence.translation && subtitleMode === 'bilingual' && (
+                                <TranslationLine
+                                  sentenceKey={sentenceMaskKey(sentence, index)}
+                                  revealed={isTranslationRevealed(translationRevealed, sentenceMaskKey(sentence, index))}
+                                  text={sentence.translation}
+                                  onToggle={handleToggleTranslation}
+                                />
+                              )}
                             </li>
                           );
                         })}
@@ -1652,7 +1894,7 @@ function LanguageLearning() {
                           </button>
                         </div>
                         <p className="mt-xs text-label-sm text-on-surface-variant">
-                          Keyboard: ←/→ switch sentences · Enter checks the dictation · D jumps to the dictation box.
+                          Keyboard: {sentenceShortcutLegend()}. Enter checks the dictation. D jumps to the dictation box. Sentence keys type normally while a text field is focused.
                         </p>
                         <div className="mt-sm">
                           <div className="flex items-center justify-between text-label-sm text-on-surface-variant mb-1">
