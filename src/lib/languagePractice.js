@@ -1296,3 +1296,127 @@ export function savePracticeNote(state, note, storage) {
     noteSaved: remembered.saved && remembered.note === expected,
   };
 }
+
+/*
+ * Sentence-pause, translation-mask, and sentence-key helpers for
+ * /language-learning. Cue times are the subtitle sentence start/end values
+ * produced by the subtitle parser. The page and YouTube sentence player
+ * share these decisions so playback, masks, and keys stay in one place.
+ */
+
+export const CUE_END_TOLERANCE_SECONDS = 0.08;
+const CUE_START_LEAD_SECONDS = 0.25;
+
+const SENTENCE_SHORTCUT_ACTIONS = {
+  p: 'previous',
+  arrowleft: 'previous',
+  s: 'replay',
+  n: 'next',
+  arrowright: 'next',
+};
+
+export function sentenceMaskKey(sentence, index) {
+  if (sentence && sentence.id != null && sentence.id !== '') return String(sentence.id);
+  return String(index);
+}
+
+export function isTranslationRevealed(maskState, sentenceKey) {
+  if (!maskState || sentenceKey == null || sentenceKey === '') return false;
+  return maskState[String(sentenceKey)] === true;
+}
+
+export function toggleTranslationReveal(maskState, sentenceKey) {
+  const next = maskState && typeof maskState === 'object' ? { ...maskState } : {};
+  if (sentenceKey == null || sentenceKey === '') return next;
+  const key = String(sentenceKey);
+  if (next[key] === true) delete next[key];
+  else next[key] = true;
+  return next;
+}
+
+/**
+ * True when playback has reached the end of the current subtitle cue.
+ * Invalid or tiny cues never pause, so a missing caption cannot freeze the player.
+ */
+export function shouldPauseAtCueEnd(currentTime, cueEnd, options) {
+  const opts = options && typeof options === 'object' ? options : {};
+  if (opts.enabled === false || opts.alreadyHeld === true) return false;
+  const tolerance = Number.isFinite(opts.tolerance) ? opts.tolerance : CUE_END_TOLERANCE_SECONDS;
+  const time = Number(currentTime);
+  const end = Number(cueEnd);
+  if (!Number.isFinite(time) || !Number.isFinite(end)) return false;
+  const start = Number.isFinite(Number(opts.cueStart)) ? Number(opts.cueStart) : 0;
+  if (end - Math.max(0, start) < 0.2) return false;
+  return time >= end - tolerance;
+}
+
+/**
+ * Decide whether the playhead should stop at this cue.
+ * Playback must be observed inside the cue before a pause, so a seek away
+ * from a previous cue end cannot immediately pause the next sentence.
+ */
+export function evaluateCuePause(snapshot) {
+  const opts = snapshot && typeof snapshot === 'object' ? snapshot : {};
+  if (opts.enabled === false) {
+    return { action: 'continue', seenInsideCue: false, alreadyHeld: false };
+  }
+  const start = Number(opts.cueStart);
+  const end = Number(opts.cueEnd);
+  const time = Number(opts.currentTime);
+  const tolerance = Number.isFinite(opts.tolerance) ? opts.tolerance : CUE_END_TOLERANCE_SECONDS;
+  let seenInsideCue = opts.seenInsideCue === true;
+  let alreadyHeld = opts.alreadyHeld === true;
+  if (
+    Number.isFinite(time)
+    && Number.isFinite(start)
+    && Number.isFinite(end)
+    && time >= start - CUE_START_LEAD_SECONDS
+    && time < end - tolerance
+  ) {
+    seenInsideCue = true;
+    alreadyHeld = false;
+  }
+  if (seenInsideCue && shouldPauseAtCueEnd(time, end, {
+    enabled: true,
+    alreadyHeld,
+    cueStart: start,
+    tolerance,
+  })) {
+    return { action: 'pause', seenInsideCue: false, alreadyHeld: true };
+  }
+  return { action: 'continue', seenInsideCue, alreadyHeld };
+}
+
+export function indexAfterSentencePause(sentences, index) {
+  const next = nextSentenceIndex(sentences, index);
+  if (next !== null) return next;
+  const list = Array.isArray(sentences) ? sentences : [];
+  if (Number.isInteger(index) && index >= 0 && index < list.length) return index;
+  return null;
+}
+
+/** Play after a cue-end hold enters the next subtitle instead of toggling in place. */
+export function playbackActionAfterCueHold(options) {
+  const opts = options && typeof options === 'object' ? options : {};
+  const nextIndex = indexAfterSentencePause(opts.sentences, opts.index);
+  if (opts.isPlaying || !opts.held || !opts.pauseEnabled || nextIndex === null) {
+    return { type: 'toggle', index: null };
+  }
+  return { type: 'enter-next-cue', index: nextIndex };
+}
+
+export function sentenceShortcutAction(key) {
+  if (typeof key !== 'string') return null;
+  return SENTENCE_SHORTCUT_ACTIONS[key.toLowerCase()] || null;
+}
+
+export function sentenceShortcutLegend() {
+  return 'P or ← previous sentence, S replay current sentence, N or → next sentence';
+}
+
+export function isTextEntryTarget(target) {
+  if (!target || typeof target !== 'object') return false;
+  const tag = typeof target.tagName === 'string' ? target.tagName.toUpperCase() : '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+  return target.isContentEditable === true;
+}
