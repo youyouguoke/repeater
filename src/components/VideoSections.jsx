@@ -82,7 +82,10 @@ export default function VideoSections() {
         </h2>
         <p className="max-w-3xl mx-auto text-body-lg text-on-surface-variant mb-lg">
           These uses all start from a video file on your device — an MP4, WebM, MOV or M4V clip. If your source lives on
-          YouTube instead, the <a href="/youtube" className="text-primary hover:underline">YouTube looper</a> is the tool for that.
+          YouTube instead, the <a href="/youtube" className="text-primary hover:underline">YouTube looper</a> is the tool for that. For
+          sentence-by-sentence study, the <a href="/language-learning" className="text-primary hover:underline">language learning repeater</a> adds
+          subtitles, shadowing and dictation, and the <a href="/audio-repeater-for-music-practice" className="text-primary hover:underline">music practice looper</a>
+          applies the same A/B loop routine to audio recordings.
         </p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-md max-w-4xl mx-auto">
           {uses.map((use) => (
