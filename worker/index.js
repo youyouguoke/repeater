@@ -266,8 +266,74 @@ async function handleEvents(request, env) {
 // SPA document response used by client routes: asset body, original headers
 // (language and tracking) preserved, analytics CSP applied. Null-body
 // statuses must not be given a body — that throws and becomes error 1101.
+// html_handling redirects /index.html to /, /about/index.html to /about/,
+// and /about.html to /about. That redirect cannot be turned off (Pages has
+// no html_handling = "none"). Fetch the clean URL, never the .html file,
+// and never hand that 307 back to the browser.
+function cleanAssetPathname(pathname) {
+  const path = pathname || '/'
+  if (path === '/index.html') return '/'
+  if (path.endsWith('/index.html')) return path.slice(0, -'index.html'.length)
+  if (path.endsWith('.html')) {
+    const stripped = path.slice(0, -'.html'.length)
+    return stripped || '/'
+  }
+  return path
+}
+
+function assetFetchRequest(request, pathname) {
+  const url = new URL(request.url)
+  url.pathname = cleanAssetPathname(pathname)
+  if (request.method !== 'GET' && request.method !== 'HEAD') return request
+  const init = { method: request.method, redirect: 'manual' }
+  try {
+    return new Request(url.toString(), {
+      method: init.method,
+      headers: new Headers(request.headers),
+      redirect: 'manual',
+    })
+  } catch {
+    return new Request(url.toString(), init)
+  }
+}
+
+function discardAssetBody(response) {
+  try {
+    if (response && response.body && response.body.cancel) response.body.cancel()
+  } catch {
+    // ignore
+  }
+}
+
+async function fetchCleanAsset(request, env, pathname) {
+  const requested = cleanAssetPathname(pathname)
+  let response = await env.ASSETS.fetch(assetFetchRequest(request, requested))
+  if (response.status === 404 && requested !== '/' && !/\.[a-z0-9]+$/i.test(requested)) {
+    discardAssetBody(response)
+    return env.ASSETS.fetch(assetFetchRequest(request, '/'))
+  }
+  if (response.status < 300 || response.status >= 400) return response
+  const location = response.headers.get('Location')
+  if (!location) return response
+  let target
+  try {
+    target = new URL(location, request.url)
+  } catch {
+    return response
+  }
+  if (target.origin !== new URL(request.url).origin) return response
+  const targetPath = cleanAssetPathname(target.pathname)
+  discardAssetBody(response)
+  if (!targetPath || targetPath === requested) {
+    if (requested !== '/') return env.ASSETS.fetch(assetFetchRequest(request, '/'))
+    return env.ASSETS.fetch(assetFetchRequest(request, '/'))
+  }
+  return env.ASSETS.fetch(assetFetchRequest(request, targetPath))
+}
+
 async function serveAssetDocument(request, env) {
-  const response = await env.ASSETS.fetch(request)
+  const pathname = cleanAssetPathname(new URL(request.url).pathname)
+  const response = await fetchCleanAsset(request, env, pathname)
   const headers = new Headers(response.headers)
   headers.set('Content-Security-Policy', CSP)
   const status = response.status
@@ -279,20 +345,31 @@ async function serveAssetDocument(request, env) {
   })
 }
 
-// /audio-repeater-for-music-practice is a client route. Serve the same SPA
-// asset document as other client routes, and never throw.
+// /audio-repeater-for-music-practice is a client route with no static file.
+// Serve the SPA shell by fetching its clean URL from env.ASSETS. Never fetch
+// the .html file, and never the incoming path: that resolves to the .html
+// file, which redirects to / (HTTP 307). Returning that redirect makes the
+// browser ask again, and the failure path answers assets_unavailable.
 async function serveMusicPracticeDocument(request, env) {
   try {
     if (!env || !env.ASSETS || typeof env.ASSETS.fetch !== 'function') {
       return json(503, { error: 'assets_unavailable' })
     }
-    try {
-      return await serveAssetDocument(request, env)
-    } catch {
-      const indexUrl = new URL(request.url)
-      indexUrl.pathname = '/'
-      return await serveAssetDocument(new Request(indexUrl, request), env)
-    }
+    const shellUrl = new URL('/', request.url)
+    const shellRequest = new Request(shellUrl, {
+      method: request.method === 'HEAD' ? 'HEAD' : 'GET',
+      redirect: 'manual',
+    })
+    const response = await env.ASSETS.fetch(shellRequest)
+    const headers = new Headers(response.headers)
+    headers.set('Content-Security-Policy', CSP)
+    const status = response.status
+    const nullBody = status === 101 || status === 204 || status === 205 || status === 304
+    return new Response(nullBody ? null : response.body, {
+      status,
+      statusText: response.statusText,
+      headers,
+    })
   } catch {
     return json(503, { error: 'assets_unavailable' })
   }
@@ -329,14 +406,11 @@ export default {
     if (url.pathname === '/audio-repeater-for-music-practice' || url.pathname === '/audio-repeater-for-music-practice/') {
       return await serveMusicPracticeDocument(request, env)
     }
-    // Everything else: the static SPA assets, with the analytics CSP.
-    const response = await env.ASSETS.fetch(request)
-    const headers = new Headers(response.headers)
-    headers.set('Content-Security-Policy', CSP)
-    return new Response(response.body, {
-      status: response.status,
-      statusText: response.statusText,
-      headers,
-    })
+    // Everything else: static assets at their clean URL, with the analytics CSP.
+    // Never fetch an .html file; that 307s back to this worker.
+    if (!env || !env.ASSETS || typeof env.ASSETS.fetch !== 'function') {
+      return json(503, { error: 'assets_unavailable' })
+    }
+    return await serveAssetDocument(request, env)
   },
 }
