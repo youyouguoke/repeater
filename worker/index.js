@@ -355,7 +355,14 @@ async function serveMusicPracticeDocument(request, env) {
     if (!env || !env.ASSETS || typeof env.ASSETS.fetch !== 'function') {
       return json(503, { error: 'assets_unavailable' })
     }
-    const shellUrl = new URL('/', request.url)
+    // Fix rationale for the live 503 assets_unavailable: the shell URL was
+    // passed as a URL object into new Request(...), which throws in workerd;
+    // the catch mapped that throw to 503 {error:'assets_unavailable'}. The
+    // working routes (assetFetchRequest) build the Request from a string,
+    // url.toString(), so mirror them here. Fetching the clean '/' URL never
+    // 307s (html_handling only redirects .html pathnames), so no redirect is
+    // followed and no loop is possible.
+    const shellUrl = new URL('/', request.url).toString()
     const shellRequest = new Request(shellUrl, {
       method: request.method === 'HEAD' ? 'HEAD' : 'GET',
       redirect: 'manual',
